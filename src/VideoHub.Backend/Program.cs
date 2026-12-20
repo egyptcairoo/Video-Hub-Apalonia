@@ -1,17 +1,34 @@
+using VideoHub.Backend.Library;
+
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddProblemDetails();
+builder.Services.Configure<LibraryOptions>(builder.Configuration.GetSection("VideoHub"));
+var options = builder.Configuration.GetSection("VideoHub").Get<LibraryOptions>() ?? new LibraryOptions();
+builder.Services.AddSingleton(options);
+builder.Services.AddSingleton<SqliteLibraryStore>();
+builder.Services.AddSingleton<FfprobeService>();
+builder.Services.AddSingleton<LibraryScanner>();
+
 var app = builder.Build();
 app.UseExceptionHandler();
-app.MapGet("/api/health", () => Results.Ok(new
+var store = app.Services.GetRequiredService<SqliteLibraryStore>();
+await store.InitializeAsync();
+
+app.MapGet("/api/health", async (SqliteLibraryStore library, CancellationToken ct) =>
+    Results.Ok(new { service="VideoHub.Backend", status="ok", library=await library.GetHealthAsync(ct) }));
+app.MapGet("/api/folders", async (SqliteLibraryStore library, CancellationToken ct) =>
+    Results.Ok(await library.GetFoldersAsync(ct)));
+app.MapPost("/api/folders", async (AddFolderRequest request, SqliteLibraryStore library, CancellationToken ct) =>
 {
-    service = "VideoHub.Backend",
-    status = "ok",
-    version = typeof(Program).Assembly.GetName().Version?.ToString()
-}));
-app.MapGet("/api", () => Results.Ok(new
-{
-    name = "Video Hub Backend",
-    apiVersion = 1,
-    note = "Library, scanning, extraction, fingerprint and duplicate endpoints are planned."
-}));
+    if (!Directory.Exists(request.Path)) return Results.BadRequest(new { error="Folder does not exist." });
+    await library.AddFolderAsync(request.Path,request.IncludeSubfolders,ct);
+    return Results.Ok(new { path=Path.GetFullPath(request.Path), added=true });
+});
+app.MapGet("/api/videos", async (SqliteLibraryStore library, CancellationToken ct) =>
+    Results.Ok(await library.ListVideosAsync(ct)));
+app.MapPost("/api/scan", async (ScanRequest request, LibraryScanner scanner, CancellationToken ct) =>
+    Results.Ok(await scanner.ScanAsync(request.FolderPaths,ct)));
+app.MapGet("/api/scan/status", (LibraryScanner scanner) => Results.Ok(scanner.Status));
+app.MapPost("/api/scan/cancel", (LibraryScanner scanner) => { scanner.Cancel(); return Results.Accepted(); });
+app.MapGet("/api", () => Results.Ok(new { name="Video Hub Backend", apiVersion=1, features=new[] { "sqlite-library","explicit-folder-scan","ffprobe-metadata","relocation-reuse" } }));
 app.Run();

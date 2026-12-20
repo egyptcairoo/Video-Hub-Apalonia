@@ -1,0 +1,152 @@
+using Microsoft.Data.Sqlite;
+using VideoHub.Core.Media;
+
+namespace VideoHub.Backend.Library;
+
+public sealed class SqliteLibraryStore
+{
+    private readonly string _connectionString;
+
+    public SqliteLibraryStore(LibraryOptions options)
+    {
+        var fullPath = Path.GetFullPath(options.DatabasePath);
+        Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
+        _connectionString = new SqliteConnectionStringBuilder { DataSource = fullPath, Mode = SqliteOpenMode.ReadWriteCreate }.ToString();
+    }
+
+    private async Task<SqliteConnection> OpenAsync(CancellationToken ct)
+    {
+        var connection = new SqliteConnection(_connectionString);
+        await connection.OpenAsync(ct);
+        return connection;
+    }
+
+    public async Task InitializeAsync(CancellationToken ct = default)
+    {
+        await using var db = await OpenAsync(ct);
+        var cmd = db.CreateCommand();
+        cmd.CommandText = """
+        PRAGMA journal_mode=WAL;
+        PRAGMA foreign_keys=ON;
+        CREATE TABLE IF NOT EXISTS folders(
+          id INTEGER PRIMARY KEY, path TEXT NOT NULL UNIQUE COLLATE NOCASE,
+          include_subfolders INTEGER NOT NULL DEFAULT 1, enabled INTEGER NOT NULL DEFAULT 1,
+          added_utc TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS videos(
+          id TEXT PRIMARY KEY, full_path TEXT NOT NULL UNIQUE COLLATE NOCASE,
+          file_name TEXT NOT NULL, directory_path TEXT, file_size_bytes INTEGER NOT NULL,
+          created_utc TEXT, modified_utc TEXT, duration_seconds REAL, width INTEGER, height INTEGER,
+          frame_rate REAL, bit_rate INTEGER, video_codec TEXT, audio_codec TEXT,
+          audio_channels INTEGER, audio_sample_rate INTEGER, container_format TEXT,
+          content_fingerprint TEXT, quick_fingerprint TEXT, metadata_json TEXT,
+          thumbnail_path TEXT, storyboard_path TEXT, preview_clip_path TEXT, indexed_utc TEXT NOT NULL);
+        CREATE INDEX IF NOT EXISTS ix_videos_quick_fingerprint ON videos(quick_fingerprint);
+        CREATE INDEX IF NOT EXISTS ix_videos_content_fingerprint ON videos(content_fingerprint);
+        CREATE INDEX IF NOT EXISTS ix_videos_directory ON videos(directory_path);
+        """;
+        await cmd.ExecuteNonQueryAsync(ct);
+    }
+
+    public async Task AddFolderAsync(string path, bool includeSubfolders, CancellationToken ct)
+    {
+        var full = Path.GetFullPath(path);
+        await using var db = await OpenAsync(ct);
+        var cmd = db.CreateCommand();
+        cmd.CommandText = """
+        INSERT INTO folders(path, include_subfolders, enabled, added_utc)
+        VALUES($path,$recursive,1,$now)
+        ON CONFLICT(path) DO UPDATE SET include_subfolders=excluded.include_subfolders, enabled=1;
+        """;
+        cmd.Parameters.AddWithValue("$path", full);
+        cmd.Parameters.AddWithValue("$recursive", includeSubfolders ? 1 : 0);
+        cmd.Parameters.AddWithValue("$now", DateTimeOffset.UtcNow.ToString("O"));
+        await cmd.ExecuteNonQueryAsync(ct);
+    }
+
+    public async Task<List<(string Path, bool Recursive)>> GetFoldersAsync(CancellationToken ct)
+    {
+        var result = new List<(string, bool)>();
+        await using var db = await OpenAsync(ct);
+        var cmd = db.CreateCommand();
+        cmd.CommandText = "SELECT path, include_subfolders FROM folders WHERE enabled=1 ORDER BY path";
+        await using var reader = await cmd.ExecuteReaderAsync(ct);
+        while (await reader.ReadAsync(ct)) result.Add((reader.GetString(0), reader.GetInt32(1) != 0));
+        return result;
+    }
+
+    public async Task<VideoRecord?> FindByPathAsync(string path, CancellationToken ct)
+    {
+        await using var db = await OpenAsync(ct);
+        var cmd = db.CreateCommand();
+        cmd.CommandText = "SELECT id, full_path, file_name, directory_path, file_size_bytes, modified_utc, quick_fingerprint, metadata_json, thumbnail_path, storyboard_path, preview_clip_path FROM videos WHERE full_path=$path COLLATE NOCASE";
+        cmd.Parameters.AddWithValue("$path", Path.GetFullPath(path));
+        await using var r = await cmd.ExecuteReaderAsync(ct);
+        if (!await r.ReadAsync(ct)) return null;
+        return new VideoRecord { Id = Guid.Parse(r.GetString(0)), FullPath = r.GetString(1), FileName = r.GetString(2),
+            DirectoryPath = r.IsDBNull(3) ? null : r.GetString(3), FileSizeBytes = r.GetInt64(4),
+            ModifiedAt = r.IsDBNull(5) ? null : DateTimeOffset.Parse(r.GetString(5)),
+            ContentFingerprint = r.IsDBNull(6) ? null : r.GetString(6), MetadataJson = r.IsDBNull(7) ? null : r.GetString(7),
+            ThumbnailPath = r.IsDBNull(8) ? null : r.GetString(8), StoryboardPath = r.IsDBNull(9) ? null : r.GetString(9),
+            PreviewClipPath = r.IsDBNull(10) ? null : r.GetString(10), IndexedAt = DateTimeOffset.UtcNow };
+    }
+
+    public async Task<VideoRecord?> FindRelocatedAsync(string quickFingerprint, CancellationToken ct)
+    {
+        await using var db = await OpenAsync(ct);
+        var cmd = db.CreateCommand();
+        cmd.CommandText = "SELECT id,full_path,file_name,directory_path,file_size_bytes,modified_utc,metadata_json,thumbnail_path,storyboard_path,preview_clip_path FROM videos WHERE quick_fingerprint=$fp LIMIT 1";
+        cmd.Parameters.AddWithValue("$fp", quickFingerprint);
+        await using var r = await cmd.ExecuteReaderAsync(ct);
+        if (!await r.ReadAsync(ct)) return null;
+        return new VideoRecord { Id = Guid.Parse(r.GetString(0)), FullPath = r.GetString(1), FileName = r.GetString(2),
+            DirectoryPath = r.IsDBNull(3) ? null : r.GetString(3), FileSizeBytes = r.GetInt64(4),
+            ModifiedAt = r.IsDBNull(5) ? null : DateTimeOffset.Parse(r.GetString(5)),
+            MetadataJson = r.IsDBNull(6) ? null : r.GetString(6), ThumbnailPath = r.IsDBNull(7) ? null : r.GetString(7),
+            StoryboardPath = r.IsDBNull(8) ? null : r.GetString(8), PreviewClipPath = r.IsDBNull(9) ? null : r.GetString(9),
+            IndexedAt = DateTimeOffset.UtcNow };
+    }
+
+    public async Task UpsertAsync(VideoRecord v, string quickFingerprint, CancellationToken ct)
+    {
+        await using var db = await OpenAsync(ct);
+        var cmd = db.CreateCommand();
+        cmd.CommandText = """
+        INSERT INTO videos(id,full_path,file_name,directory_path,file_size_bytes,created_utc,modified_utc,duration_seconds,width,height,frame_rate,bit_rate,video_codec,audio_codec,audio_channels,audio_sample_rate,container_format,content_fingerprint,quick_fingerprint,metadata_json,thumbnail_path,storyboard_path,preview_clip_path,indexed_utc)
+        VALUES($id,$path,$name,$dir,$size,$created,$modified,$duration,$width,$height,$fps,$bitrate,$vcodec,$acodec,$channels,$sample,$format,$fingerprint,$quick,$json,$thumb,$story,$clip,$indexed)
+        ON CONFLICT(full_path) DO UPDATE SET file_name=excluded.file_name,directory_path=excluded.directory_path,file_size_bytes=excluded.file_size_bytes,created_utc=excluded.created_utc,modified_utc=excluded.modified_utc,duration_seconds=excluded.duration_seconds,width=excluded.width,height=excluded.height,frame_rate=excluded.frame_rate,bit_rate=excluded.bit_rate,video_codec=excluded.video_codec,audio_codec=excluded.audio_codec,audio_channels=excluded.audio_channels,audio_sample_rate=excluded.audio_sample_rate,container_format=excluded.container_format,content_fingerprint=excluded.content_fingerprint,quick_fingerprint=excluded.quick_fingerprint,metadata_json=excluded.metadata_json,indexed_utc=excluded.indexed_utc;
+        """;
+        void P(string key, object? value) => cmd.Parameters.AddWithValue(key, value ?? DBNull.Value);
+        P("$id",v.Id.ToString()); P("$path",v.FullPath); P("$name",v.FileName); P("$dir",v.DirectoryPath); P("$size",v.FileSizeBytes);
+        P("$created",v.CreatedAt?.ToString("O")); P("$modified",v.ModifiedAt?.ToString("O")); P("$duration",v.DurationSeconds);
+        P("$width",v.Width); P("$height",v.Height); P("$fps",v.FrameRate); P("$bitrate",v.BitRate); P("$vcodec",v.VideoCodec);
+        P("$acodec",v.AudioCodec); P("$channels",v.AudioChannels); P("$sample",v.AudioSampleRate); P("$format",v.ContainerFormat);
+        P("$fingerprint",v.ContentFingerprint); P("$quick",quickFingerprint); P("$json",v.MetadataJson); P("$thumb",v.ThumbnailPath);
+        P("$story",v.StoryboardPath); P("$clip",v.PreviewClipPath); P("$indexed",DateTimeOffset.UtcNow.ToString("O"));
+        await cmd.ExecuteNonQueryAsync(ct);
+    }
+
+    public async Task<object> GetHealthAsync(CancellationToken ct)
+    {
+        await using var db = await OpenAsync(ct);
+        var cmd = db.CreateCommand(); cmd.CommandText = "SELECT (SELECT COUNT(*) FROM videos),(SELECT COUNT(*) FROM folders),(SELECT COUNT(DISTINCT quick_fingerprint) FROM videos WHERE quick_fingerprint IS NOT NULL)";
+        await using var r = await cmd.ExecuteReaderAsync(ct); await r.ReadAsync(ct);
+        return new { indexedVideos = r.GetInt64(0), registeredFolders = r.GetInt64(1), distinctQuickFingerprints = r.GetInt64(2) };
+    }
+
+    public async Task<List<VideoRecord>> ListVideosAsync(CancellationToken ct)
+    {
+        var list = new List<VideoRecord>();
+        await using var db = await OpenAsync(ct);
+        var cmd = db.CreateCommand(); cmd.CommandText = "SELECT id,full_path,file_name,directory_path,file_size_bytes,duration_seconds,width,height,frame_rate,bit_rate,video_codec,audio_codec,audio_channels,audio_sample_rate,container_format,metadata_json,thumbnail_path,storyboard_path,preview_clip_path,indexed_utc FROM videos ORDER BY file_name COLLATE NOCASE";
+        await using var r = await cmd.ExecuteReaderAsync(ct);
+        while (await r.ReadAsync(ct))
+        {
+            string? S(int i) => r.IsDBNull(i) ? null : r.GetString(i);
+            long? L(int i) => r.IsDBNull(i) ? null : r.GetInt64(i);
+            int? I(int i) => r.IsDBNull(i) ? null : r.GetInt32(i);
+            double? D(int i) => r.IsDBNull(i) ? null : r.GetDouble(i);
+            list.Add(new VideoRecord { Id=Guid.Parse(r.GetString(0)), FullPath=r.GetString(1), FileName=r.GetString(2), DirectoryPath=S(3), FileSizeBytes=r.GetInt64(4), DurationSeconds=D(5), Width=I(6), Height=I(7), FrameRate=D(8), BitRate=L(9), VideoCodec=S(10), AudioCodec=S(11), AudioChannels=I(12), AudioSampleRate=I(13), ContainerFormat=S(14), MetadataJson=S(15), ThumbnailPath=S(16), StoryboardPath=S(17), PreviewClipPath=S(18), IndexedAt=DateTimeOffset.Parse(r.GetString(19)) });
+        }
+        return list;
+    }
+}
