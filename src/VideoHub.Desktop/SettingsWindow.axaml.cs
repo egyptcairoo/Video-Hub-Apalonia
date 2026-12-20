@@ -17,6 +17,19 @@ public sealed partial class SettingsWindow : Window
         catch (Exception ex) { StatusText.Text = "Could not load settings: " + ex.Message; }
     }
 
+    private async void OnLoadFolderClick(object? sender,Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if(string.IsNullOrWhiteSpace(FolderPath.Text)) { StatusText.Text="Enter a folder path first."; return; }
+        try
+        {
+            var url="api/settings/folder?path="+Uri.EscapeDataString(FolderPath.Text);
+            _profile=await _api.GetFromJsonAsync<ExtractionProfile>(url) ?? new();
+            Display(_profile);
+            StatusText.Text="Folder profile loaded.";
+        }
+        catch(Exception ex) { StatusText.Text="Could not load folder profile: "+ex.Message; }
+    }
+
     private void Display(ExtractionProfile p)
     {
         MetadataEnabled.IsChecked=p.MetadataEnabled; ThumbnailsEnabled.IsChecked=p.ThumbnailsEnabled;
@@ -31,6 +44,7 @@ public sealed partial class SettingsWindow : Window
         MinimumDurationSeconds.Text=p.MinimumDurationSeconds?.ToString(CultureInfo.InvariantCulture) ?? "";
         MaximumDurationSeconds.Text=p.MaximumDurationSeconds?.ToString(CultureInfo.InvariantCulture) ?? "";
         SkipDirectories.Text=string.Join(Environment.NewLine,p.SkipDirectories);
+        DurationRules.Text=string.Join(Environment.NewLine,p.DurationFingerprintRules.Select(r => r.MinimumDurationSeconds.ToString(CultureInfo.InvariantCulture)+","+ (r.MaximumDurationSeconds?.ToString(CultureInfo.InvariantCulture) ?? "") + "," + r.Samples));
     }
 
     private async void OnSaveClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
@@ -48,7 +62,8 @@ public sealed partial class SettingsWindow : Window
             CpuLimitPercent=Num(CpuLimitPercent.Text,_profile.CpuLimitPercent),
             IncludeExtensions=Split(IncludeExtensions.Text,","), ExcludeExtensions=Split(ExcludeExtensions.Text,","),
             MinimumDurationSeconds=NullableDouble(MinimumDurationSeconds.Text), MaximumDurationSeconds=NullableDouble(MaximumDurationSeconds.Text),
-            SkipDirectories=Split(SkipDirectories.Text,Environment.NewLine)
+            SkipDirectories=Split(SkipDirectories.Text,Environment.NewLine),
+            DurationFingerprintRules=ParseRules(DurationRules.Text,_profile.DurationFingerprintRules)
         };
         try {
             var url=string.IsNullOrWhiteSpace(FolderPath.Text) ? "api/settings/global" : "api/settings/folder?path="+Uri.EscapeDataString(FolderPath.Text);
@@ -58,5 +73,19 @@ public sealed partial class SettingsWindow : Window
     private void OnCancelClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => Close();
     private static int Num(string? s,int fallback) => int.TryParse(s,out var n) ? Math.Clamp(n,1,100000) : fallback;
     private static double? NullableDouble(string? s) => double.TryParse(s,NumberStyles.Any,CultureInfo.InvariantCulture,out var n) ? Math.Max(0,n) : null;
+    private static List<DurationFingerprintRule> ParseRules(string? text,List<DurationFingerprintRule> fallback)
+    {
+        var result=new List<DurationFingerprintRule>();
+        foreach(var line in (text??"").Split(Environment.NewLine,StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries))
+        {
+            var parts=line.Split(',');
+            if(parts.Length<3 || !double.TryParse(parts[0],NumberStyles.Any,CultureInfo.InvariantCulture,out var min) ||
+               !int.TryParse(parts[2],out var samples)) continue;
+            double? max=null;
+            if(!string.IsNullOrWhiteSpace(parts[1]) && double.TryParse(parts[1],NumberStyles.Any,CultureInfo.InvariantCulture,out var parsedMax)) max=parsedMax;
+            result.Add(new DurationFingerprintRule { MinimumDurationSeconds=Math.Max(0,min),MaximumDurationSeconds=max,Samples=Math.Clamp(samples,1,1000) });
+        }
+        return result.Count==0?fallback:result;
+    }
     private static string[] Split(string? s,string separator) => (s??"").Split(separator,StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries);
 }
