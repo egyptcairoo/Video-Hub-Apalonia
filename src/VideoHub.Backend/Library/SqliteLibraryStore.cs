@@ -43,6 +43,12 @@ public sealed class SqliteLibraryStore
         CREATE INDEX IF NOT EXISTS ix_videos_quick_fingerprint ON videos(quick_fingerprint);
         CREATE INDEX IF NOT EXISTS ix_videos_content_fingerprint ON videos(content_fingerprint);
         CREATE INDEX IF NOT EXISTS ix_videos_directory ON videos(directory_path);
+        CREATE TABLE IF NOT EXISTS extraction_profiles(
+          scope TEXT NOT NULL, scope_path TEXT NOT NULL DEFAULT '', settings_json TEXT NOT NULL,
+          updated_utc TEXT NOT NULL, PRIMARY KEY(scope,scope_path));
+        CREATE TABLE IF NOT EXISTS column_layouts(
+          id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE, columns_json TEXT NOT NULL,
+          is_default INTEGER NOT NULL DEFAULT 0, updated_utc TEXT NOT NULL);
         """;
         await cmd.ExecuteNonQueryAsync(ct);
     }
@@ -104,6 +110,36 @@ public sealed class SqliteLibraryStore
             MetadataJson = r.IsDBNull(6) ? null : r.GetString(6), ThumbnailPath = r.IsDBNull(7) ? null : r.GetString(7),
             StoryboardPath = r.IsDBNull(8) ? null : r.GetString(8), PreviewClipPath = r.IsDBNull(9) ? null : r.GetString(9),
             IndexedAt = DateTimeOffset.UtcNow };
+    }
+
+
+    public async Task RelocateAsync(VideoRecord v, string quickFingerprint, CancellationToken ct)
+    {
+        await using var db = await OpenAsync(ct);
+        var cmd = db.CreateCommand();
+        cmd.CommandText = "UPDATE videos SET full_path=$path,file_name=$name,directory_path=$dir,file_size_bytes=$size,modified_utc=$modified,quick_fingerprint=$quick,indexed_utc=$indexed WHERE id=$id";
+        cmd.Parameters.AddWithValue("$path",v.FullPath); cmd.Parameters.AddWithValue("$name",v.FileName);
+        cmd.Parameters.AddWithValue("$dir",v.DirectoryPath ?? (object)DBNull.Value); cmd.Parameters.AddWithValue("$size",v.FileSizeBytes);
+        cmd.Parameters.AddWithValue("$modified",v.ModifiedAt?.ToString("O") ?? (object)DBNull.Value);
+        cmd.Parameters.AddWithValue("$quick",quickFingerprint); cmd.Parameters.AddWithValue("$indexed",DateTimeOffset.UtcNow.ToString("O"));
+        cmd.Parameters.AddWithValue("$id",v.Id.ToString());
+        await cmd.ExecuteNonQueryAsync(ct);
+    }
+
+    public async Task<object> GetDuplicateCandidatesAsync(CancellationToken ct)
+    {
+        var groups = new List<object>();
+        await using var db = await OpenAsync(ct);
+        var cmd = db.CreateCommand();
+        cmd.CommandText = """
+        SELECT quick_fingerprint, COUNT(*), GROUP_CONCAT(full_path, char(10))
+        FROM videos WHERE quick_fingerprint IS NOT NULL
+        GROUP BY quick_fingerprint HAVING COUNT(*) > 1 ORDER BY COUNT(*) DESC
+        """;
+        await using var r = await cmd.ExecuteReaderAsync(ct);
+        while(await r.ReadAsync(ct))
+            groups.Add(new { signature=r.GetString(0), count=r.GetInt32(1), candidatePaths=r.GetString(2).Split('\n'), confidence="candidate-only", note="Confirm with a full content hash or media fingerprint before deleting anything." });
+        return groups;
     }
 
     public async Task UpsertAsync(VideoRecord v, string quickFingerprint, CancellationToken ct)

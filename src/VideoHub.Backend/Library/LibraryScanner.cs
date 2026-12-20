@@ -41,7 +41,7 @@ public sealed class LibraryScanner(SqliteLibraryStore store, FfprobeService prob
                         if(moved is not null && moved.FileSizeBytes==fi.Length)
                         {
                             var reused=moved with { FullPath=Path.GetFullPath(path), FileName=fi.Name, DirectoryPath=fi.DirectoryName, FileSizeBytes=fi.Length, ModifiedAt=fi.LastWriteTimeUtc, IndexedAt=DateTimeOffset.UtcNow };
-                            await store.UpsertAsync(reused,quick,linked.Token); indexed++; continue;
+                            await store.RelocateAsync(reused,quick,linked.Token); indexed++; continue;
                         }
                         var record=await probe.ReadAsync(path,linked.Token);
                         await store.UpsertAsync(record,quick,linked.Token); indexed++;
