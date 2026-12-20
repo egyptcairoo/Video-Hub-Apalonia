@@ -25,7 +25,14 @@ public sealed partial class MainWindow : Window
     {
         try
         {
-            using var response = await Api.GetAsync("api/health");
+            HttpResponseMessage? response = null;
+            for (var attempt=0;attempt<20;attempt++)
+            {
+                try { response = await Api.GetAsync("api/health"); break; }
+                catch when (attempt<19) { await Task.Delay(500); }
+            }
+            if (response is null) throw new HttpRequestException("Backend service did not start.");
+            using (response)
             BackendStatus.Text = response.IsSuccessStatusCode ? "Backend: connected" : "Backend: error";
             BackendStatus.Foreground = response.IsSuccessStatusCode
                 ? Avalonia.Media.Brushes.LightGreen : Avalonia.Media.Brushes.OrangeRed;

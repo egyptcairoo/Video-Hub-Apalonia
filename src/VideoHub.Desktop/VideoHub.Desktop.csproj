@@ -15,5 +15,15 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\VideoHub.Core\VideoHub.Core.csproj" />
+    <ProjectReference Include="..\VideoHub.Backend\VideoHub.Backend.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
+  <Target Name="CopyBackendService" AfterTargets="Build">
+    <ItemGroup>
+      <BackendServiceFiles Include="$(MSBuildThisFileDirectory)..\VideoHub.Backend\bin\$(Configuration)\net10.0\**\*" />
+    </ItemGroup>
+    <MakeDir Directories="$(OutDir)backend" />
+    <Copy SourceFiles="@(BackendServiceFiles)"
+          DestinationFiles="@(BackendServiceFiles->'$(OutDir)backend/%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+  </Target>
 </Project>

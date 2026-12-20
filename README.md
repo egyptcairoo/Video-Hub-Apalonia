@@ -10,17 +10,13 @@ This branch is the native Avalonia/.NET rebuild. The original Angular/Electron a
 
 ## Run locally
 
-Start the backend service in one terminal:
-
-```sh
-dotnet run --project src/VideoHub.Backend/VideoHub.Backend.csproj --urls http://127.0.0.1:5080
-```
-
-Start the desktop app in another terminal:
+Start the desktop app:
 
 ```sh
 dotnet run --project src/VideoHub.Desktop/VideoHub.Desktop.csproj
 ```
+
+The desktop builds and launches the backend as a separate local process automatically. If you prefer to run the backend independently, start it with `dotnet run --project src/VideoHub.Backend/VideoHub.Backend.csproj --urls http://127.0.0.1:5080`; the desktop will connect to that service.
 
 The desktop connects to the backend at `http://127.0.0.1:5080`. To import an existing VHA2 JSON file, POST its raw bytes to `/api/import/vha` with `Content-Type: application/json`. Add only the folders you want indexed. The service does not scan all drives automatically.
 
