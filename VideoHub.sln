@@ -1,0 +1,30 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VideoHub.Core", "src\VideoHub.Core\VideoHub.Core.csproj", "{6C09AF9D-65F7-46CB-B2B2-8DCA9C54D711}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VideoHub.Backend", "src\VideoHub.Backend\VideoHub.Backend.csproj", "{10E40A1E-0DBA-4AC5-8D89-6B5DA8D3B52D}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VideoHub.Desktop", "src\VideoHub.Desktop\VideoHub.Desktop.csproj", "{B5B57E3D-A1F9-4059-BF0E-4B0B7DCA3E18}"
+EndProject
+Global
+  GlobalSection(SolutionConfigurationPlatforms) = preSolution
+    Debug|Any CPU = Debug|Any CPU
+    Release|Any CPU = Release|Any CPU
+  EndGlobalSection
+  GlobalSection(ProjectConfigurationPlatforms) = postSolution
+    {6C09AF9D-65F7-46CB-B2B2-8DCA9C54D711}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+    {6C09AF9D-65F7-46CB-B2B2-8DCA9C54D711}.Debug|Any CPU.Build.0 = Debug|Any CPU
+    {6C09AF9D-65F7-46CB-B2B2-8DCA9C54D711}.Release|Any CPU.ActiveCfg = Release|Any CPU
+    {6C09AF9D-65F7-46CB-B2B2-8DCA9C54D711}.Release|Any CPU.Build.0 = Release|Any CPU
+    {10E40A1E-0DBA-4AC5-8D89-6B5DA8D3B52D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+    {10E40A1E-0DBA-4AC5-8D89-6B5DA8D3B52D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+    {10E40A1E-0DBA-4AC5-8D89-6B5DA8D3B52D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+    {10E40A1E-0DBA-4AC5-8D89-6B5DA8D3B52D}.Release|Any CPU.Build.0 = Release|Any CPU
+    {B5B57E3D-A1F9-4059-BF0E-4B0B7DCA3E18}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+    {B5B57E3D-A1F9-4059-BF0E-4B0B7DCA3E18}.Debug|Any CPU.Build.0 = Debug|Any CPU
+    {B5B57E3D-A1F9-4059-BF0E-4B0B7DCA3E18}.Release|Any CPU.ActiveCfg = Release|Any CPU
+    {B5B57E3D-A1F9-4059-BF0E-4B0B7DCA3E18}.Release|Any CPU.Build.0 = Release|Any CPU
+  EndGlobalSection
+EndGlobal
