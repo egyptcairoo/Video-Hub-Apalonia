@@ -24,6 +24,7 @@
         <Button Content="Import VHA2 library…" HorizontalAlignment="Stretch" Click="OnImportVhaClick" />
         <Button Content="Scan registered folders" HorizontalAlignment="Stretch" Click="OnScanClick" />
         <Button Content="Scan / extraction settings…" HorizontalAlignment="Stretch" Click="OnSettingsClick" />
+        <Button Content="Configure columns…" HorizontalAlignment="Stretch" Click="OnColumnsClick" />
         <Button Content="Refresh library" HorizontalAlignment="Stretch" Click="OnRefreshClick" />
         <TextBlock x:Name="ScanStatusText" Text="No scan started." Foreground="#AAB4C0" TextWrapping="Wrap" />
         <TextBlock Text="Only folders you add are scanned. No automatic all-drive scan." Foreground="#AAB4C0" TextWrapping="Wrap" FontSize="12" />
@@ -37,19 +38,10 @@
         </StackPanel>
       </Border>
       <Border Grid.Row="1" Margin="18" BorderBrush="#343B46" BorderThickness="1" CornerRadius="8" Padding="8">
-        <ListBox x:Name="VideoList" SelectionChanged="OnVideoSelectionChanged" Background="Transparent">
-          <ListBox.ItemTemplate>
-            <DataTemplate>
-              <Grid ColumnDefinitions="*,Auto" Margin="8,5">
-                <StackPanel Spacing="3">
-                  <TextBlock Text="{Binding FileName}" Foreground="#F2F4F7" FontWeight="SemiBold" />
-                  <TextBlock Text="{Binding Details}" Foreground="#AAB4C0" FontSize="12" />
-                </StackPanel>
-                <TextBlock Grid.Column="1" Text="{Binding SizeText}" Foreground="#AAB4C0" VerticalAlignment="Center" Margin="12,0,4,0" />
-              </Grid>
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
+        <DataGrid x:Name="VideoGrid" AutoGenerateColumns="False" IsReadOnly="True"
+                  CanUserResizeColumns="True" CanUserReorderColumns="True" CanUserSortColumns="True"
+                  GridLinesVisibility="All" HeadersVisibility="All" RowHeight="34"
+                  SelectionChanged="OnVideoSelectionChanged" />ListBox>
       </Border>
       <Border Grid.Row="2" Margin="18,0,18,18" Padding="12" Background="#202630" CornerRadius="6">
         <StackPanel Spacing="4">

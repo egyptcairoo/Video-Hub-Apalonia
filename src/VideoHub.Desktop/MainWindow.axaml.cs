@@ -3,6 +3,8 @@ using System.Net.Http.Json;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using Avalonia.Controls;
+using Avalonia.Data;
+using VideoHub.Core.Library;
 using Avalonia.Platform.Storage;
 
 namespace VideoHub.Desktop;
@@ -15,7 +17,7 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        VideoList.ItemsSource = _videos;
+        VideoGrid.ItemsSource = _videos;
         _ = CheckBackendAsync();
     }
 
@@ -27,7 +29,7 @@ public sealed partial class MainWindow : Window
             BackendStatus.Text = response.IsSuccessStatusCode ? "Backend: connected" : "Backend: error";
             BackendStatus.Foreground = response.IsSuccessStatusCode
                 ? Avalonia.Media.Brushes.LightGreen : Avalonia.Media.Brushes.OrangeRed;
-            if (response.IsSuccessStatusCode) await RefreshVideosAsync();
+            if (response.IsSuccessStatusCode) { await LoadColumnsAsync(); await RefreshVideosAsync(); }
         }
         catch
         {
@@ -117,9 +119,32 @@ public sealed partial class MainWindow : Window
         catch (Exception ex) { ScanStatusText.Text = "Library unavailable: " + ex.Message; }
     }
 
+    private async void OnColumnsClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        var window = new ColumnLayoutWindow();
+        await window.LoadAsync();
+        await window.ShowDialog(this);
+        await LoadColumnsAsync();
+    }
+
+    private async Task LoadColumnsAsync()
+    {
+        try
+        {
+            var layouts = await Api.GetFromJsonAsync<List<ColumnLayout>>("api/columns/layouts") ?? [];
+            var layout = layouts.FirstOrDefault(x => x.IsDefault) ?? layouts.FirstOrDefault();
+            var columns = layout?.Columns.Where(x => x.Visible).OrderBy(x => x.DisplayIndex).ToList()
+                ?? (await Api.GetFromJsonAsync<List<LibraryColumn>>("api/columns/available") ?? []).Take(8).ToList();
+            VideoGrid.Columns.Clear();
+            foreach (var column in columns)
+                VideoGrid.Columns.Add(new DataGridTextColumn { Header=column.Header, Binding=new Binding(column.Key), Width=new DataGridLength(column.Width) });
+        }
+        catch { }
+    }
+
     private void OnVideoSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
-        if (VideoList.SelectedItem is VideoRow row)
+        if (VideoGrid.SelectedItem is VideoRow row)
             SelectedPathText.Text = row.FullPath;
     }
 
@@ -143,7 +168,18 @@ public sealed partial class MainWindow : Window
     {
         public string FullPath { get; set; } = "";
         public string FileName { get; set; } = "";
+        public string? DirectoryPath { get; set; }
         public long FileSizeBytes { get; set; }
+        public double? FrameRate { get; set; }
+        public long? BitRate { get; set; }
+        public string? VideoCodec { get; set; }
+        public string? AudioCodec { get; set; }
+        public int? AudioChannels { get; set; }
+        public int? AudioSampleRate { get; set; }
+        public string? ContainerFormat { get; set; }
+        public string? ContentFingerprint { get; set; }
+        public DateTimeOffset? CreatedAt { get; set; }
+        public DateTimeOffset? ModifiedAt { get; set; }
         public double? DurationSeconds { get; set; }
         public int? Width { get; set; }
         public int? Height { get; set; }
