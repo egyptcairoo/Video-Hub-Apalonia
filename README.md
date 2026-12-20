@@ -30,12 +30,15 @@ The SQLite database defaults to the current user's application-data directory un
 - Saved metadata-column layouts with selectable, reorderable, resizable, hideable fields.
 - Duplicate review separating repeated library listings, byte-identical SHA-256 groups, and unverified quick-signature candidates.
 - Basic library health counts for offline registered roots and missing files.
-- Global and per-folder extraction profile editor with extension, duration and directory filters.
-- FFprobe extraction of container, video, and audio stream metadata.
+- Global and per-folder extraction profile editor with extension, duration and directory filters. Worker/CPU/RAM values are saved but scheduler/resource enforcement is still pending.
+- FFprobe extraction of container, video, and audio stream metadata, retaining the complete raw FFprobe JSON for metadata-field access.
+- FFmpeg thumbnail, storyboard contact sheet, and preview-reel generation.
+- Timeline-distributed visual frame fingerprints using configurable intervals, sample caps, and duration rules; exact SHA-256 is retained separately for byte-identical matching.
+- Adjustable library row height, split filename/metadata actions, and a secondary-display library window.
 - Quick file signatures used to recognize likely moves/renames and retain existing metadata and asset references.
 - Duplicate-candidate endpoint. Candidate groups are not deletion recommendations; verify with full content fingerprints before cleanup.
 - Avalonia folder picker, scan action, indexed-video list, and selected-file full path.
 
 ## Not yet implemented
 
-Still in progress: FFmpeg thumbnail/storyboard/preview generation, perceptual fingerprint sampling and duration-specific sample rules, safe duplicate cleanup/quarantine, richer drive/offline reconciliation, advanced search and smart collections, multi-display support, tests and cross-platform packaging. The current profile editor persists the requested settings; not every extraction toggle is wired to a media-generation job yet.
+Still in progress: safe duplicate cleanup/quarantine, richer drive/offline reconciliation, advanced search and smart collections, scan scheduling and resource enforcement, full multi-display playback/viewer parity, automated tests, and cross-platform packaging. The current profile editor persists the requested settings; not every extraction toggle is wired to a media-generation job yet.
