@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Net.Http.Json;
+using System.Net.Http.Headers;
 using System.Text.Json;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
@@ -54,6 +55,31 @@ public sealed partial class MainWindow : Window
         catch (Exception ex) { ScanStatusText.Text = "Could not add folder: " + ex.Message; }
     }
 
+    private async void OnImportVhaClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Import an existing Video Hub library",
+            AllowMultiple = false,
+            FileTypeFilter = [new FilePickerFileType("Video Hub library") { Patterns = ["*.vha2", "*.vha"] }]
+        });
+        var file = files.FirstOrDefault();
+        if (file is null) return;
+        try
+        {
+            await using var stream = await file.OpenReadAsync();
+            using var content = new StreamContent(stream);
+            content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+            using var response = await Api.PostAsync("api/import/vha",content);
+            response.EnsureSuccessStatusCode();
+            var result = await response.Content.ReadFromJsonAsync<ImportResult>();
+            ScanStatusText.Text = result is null ? "VHA library imported." :
+                $"Imported {result.Imported} entries from {result.HubName}; {result.MissingOnDisk} are currently offline/missing.";
+            await RefreshVideosAsync();
+        }
+        catch (Exception ex) { ScanStatusText.Text = "Import failed: " + ex.Message; }
+    }
+
     private async void OnScanClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
         try
@@ -88,6 +114,13 @@ public sealed partial class MainWindow : Window
     {
         if (VideoList.SelectedItem is VideoRow row)
             SelectedPathText.Text = row.FullPath;
+    }
+
+    private sealed class ImportResult
+    {
+        public string HubName { get; set; } = "";
+        public int Imported { get; set; }
+        public int MissingOnDisk { get; set; }
     }
 
     private sealed class ScanResult

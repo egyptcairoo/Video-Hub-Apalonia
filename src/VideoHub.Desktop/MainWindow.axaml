@@ -21,6 +21,7 @@
         <Separator Margin="0,8" />
         <TextBlock Text="SCANNING" Foreground="#9EABB9" FontWeight="Bold" />
         <Button Content="Add folder…" HorizontalAlignment="Stretch" Click="OnAddFolderClick" />
+        <Button Content="Import VHA2 library…" HorizontalAlignment="Stretch" Click="OnImportVhaClick" />
         <Button Content="Scan registered folders" HorizontalAlignment="Stretch" Click="OnScanClick" />
         <Button Content="Refresh library" HorizontalAlignment="Stretch" Click="OnRefreshClick" />
         <TextBlock x:Name="ScanStatusText" Text="No scan started." Foreground="#AAB4C0" TextWrapping="Wrap" />
