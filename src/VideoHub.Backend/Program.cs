@@ -27,6 +27,7 @@ app.MapPost("/api/folders", async (AddFolderRequest request, SqliteLibraryStore 
 });
 app.MapGet("/api/duplicates/candidates", async (SqliteLibraryStore library, CancellationToken ct) => Results.Ok(await library.GetDuplicateCandidatesAsync(ct)));
 app.MapGet("/api/duplicates/exact", async (SqliteLibraryStore library, CancellationToken ct) => Results.Ok(await library.GetExactDuplicatesAsync(ct)));
+app.MapGet("/api/duplicates/library-entries", async (SqliteLibraryStore library, CancellationToken ct) => Results.Ok(await library.GetLibraryEntryDuplicatesAsync(ct)));
 app.MapPost("/api/import/vha", async (HttpRequest request, VhaImporter importer, CancellationToken ct) =>
 {
     if (request.ContentLength == 0) return Results.BadRequest(new { error="The selected VHA file is empty." });

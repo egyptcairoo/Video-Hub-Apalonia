@@ -52,6 +52,9 @@ public sealed class SqliteLibraryStore
         CREATE TABLE IF NOT EXISTS legacy_imports(
           id INTEGER PRIMARY KEY, hub_name TEXT NOT NULL, source_version INTEGER NOT NULL,
           source_json TEXT NOT NULL, imported_utc TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS library_entry_duplicates(
+          id INTEGER PRIMARY KEY, full_path TEXT NOT NULL, source TEXT NOT NULL,
+          detail_json TEXT, recorded_utc TEXT NOT NULL);
         """;
         await cmd.ExecuteNonQueryAsync(ct);
         await EnsureColumnAsync(db, "videos", "legacy_data_json", "TEXT", ct);
@@ -186,6 +189,26 @@ public sealed class SqliteLibraryStore
         P("$fingerprint",v.ContentFingerprint); P("$quick",quickFingerprint); P("$json",v.MetadataJson); P("$legacy",v.LegacyDataJson); P("$thumb",v.ThumbnailPath);
         P("$story",v.StoryboardPath); P("$clip",v.PreviewClipPath); P("$indexed",DateTimeOffset.UtcNow.ToString("O"));
         await cmd.ExecuteNonQueryAsync(ct);
+    }
+
+    public async Task RecordLibraryEntryDuplicateAsync(string fullPath, string source, string? detailJson, CancellationToken ct)
+    {
+        await using var db = await OpenAsync(ct);
+        var cmd = db.CreateCommand();
+        cmd.CommandText = "INSERT INTO library_entry_duplicates(full_path,source,detail_json,recorded_utc) VALUES($path,$source,$detail,$now)";
+        cmd.Parameters.AddWithValue("$path",fullPath); cmd.Parameters.AddWithValue("$source",source);
+        cmd.Parameters.AddWithValue("$detail",detailJson ?? (object)DBNull.Value); cmd.Parameters.AddWithValue("$now",DateTimeOffset.UtcNow.ToString("O"));
+        await cmd.ExecuteNonQueryAsync(ct);
+    }
+
+    public async Task<object> GetLibraryEntryDuplicatesAsync(CancellationToken ct)
+    {
+        var groups=new List<object>();
+        await using var db=await OpenAsync(ct);
+        var cmd=db.CreateCommand(); cmd.CommandText="SELECT full_path,COUNT(*),GROUP_CONCAT(source,',') FROM library_entry_duplicates GROUP BY full_path ORDER BY COUNT(*) DESC";
+        await using var r=await cmd.ExecuteReaderAsync(ct);
+        while(await r.ReadAsync(ct)) groups.Add(new { fullPath=r.GetString(0), repeatedListings=r.GetInt32(1), sources=r.GetString(2).Split(',') });
+        return groups;
     }
 
     public async Task SaveLegacyImportAsync(string hubName, int version, string sourceJson, CancellationToken ct)

@@ -19,6 +19,7 @@ public sealed class LibraryScanner(SqliteLibraryStore store, FfprobeService prob
         var discovered=0; var indexed=0; var skipped=0; var failed=0; string? current=null;
         try
         {
+            var seenPaths = new HashSet<string>(OperatingSystem.IsWindows()?StringComparer.OrdinalIgnoreCase:StringComparer.Ordinal);
             var folders = await store.GetFoldersAsync(linked.Token);
             if (selectedPaths is { Count: > 0 }) folders = folders.Where(f => selectedPaths.Any(p => Path.GetFullPath(p).Equals(f.Path,StringComparison.OrdinalIgnoreCase))).ToList();
             foreach (var (root,recursive) in folders)
@@ -35,6 +36,12 @@ public sealed class LibraryScanner(SqliteLibraryStore store, FfprobeService prob
                     var extension = Path.GetExtension(path);
                     if (!Extensions.Contains(extension) || (include.Count > 0 && !include.Contains(extension)) || exclude.Contains(extension)) continue;
                     var fullPath = Path.GetFullPath(path);
+                    if (!seenPaths.Add(fullPath))
+                    {
+                        await store.RecordLibraryEntryDuplicateAsync(fullPath,"overlapping-scan-roots",null,linked.Token);
+                        skipped++;
+                        continue;
+                    }
                     if (skippedDirectories.Any(dir => fullPath.StartsWith(dir.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase))) continue;
                     discovered++; current=path; _status=new("scanning",discovered,indexed,skipped,failed,current);
                     try

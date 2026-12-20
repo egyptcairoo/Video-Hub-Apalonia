@@ -4,7 +4,7 @@ using VideoHub.Core.Media;
 
 namespace VideoHub.Backend.Library;
 
-public sealed record LegacyImportResult(string HubName, int Imported, int MissingOnDisk, int RegisteredFolders, int Version);
+public sealed record LegacyImportResult(string HubName, int Imported, int MissingOnDisk, int DuplicateLibraryEntries, int RegisteredFolders, int Version);
 
 public sealed class VhaImporter(SqliteLibraryStore store)
 {
@@ -34,7 +34,8 @@ public sealed class VhaImporter(SqliteLibraryStore store)
         foreach(var folder in roots.Values.Distinct(StringComparer.OrdinalIgnoreCase))
             if(Directory.Exists(folder)) await store.AddFolderAsync(folder,true,ct);
 
-        var imported=0; var missing=0;
+        var imported=0; var missing=0; var duplicateEntries=0;
+        var seenPaths=new HashSet<string>(OperatingSystem.IsWindows()?StringComparer.OrdinalIgnoreCase:StringComparer.Ordinal);
         if(root.TryGetProperty("images",out var images) && images.ValueKind==JsonValueKind.Array)
         {
             foreach(var image in images.EnumerateArray())
@@ -46,6 +47,12 @@ public sealed class VhaImporter(SqliteLibraryStore store)
                 if(string.IsNullOrWhiteSpace(fileName)) continue;
                 var partial=GetString(image,"partialPath") ?? "";
                 var full=Path.GetFullPath(Path.Combine(folder,partial.TrimStart(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar),fileName));
+                if(!seenPaths.Add(full))
+                {
+                    duplicateEntries++;
+                    await store.RecordLibraryEntryDuplicateAsync(full,"vha-import",image.GetRawText(),ct);
+                    continue;
+                }
                 var exists=File.Exists(full);
                 if(!exists) missing++;
                 var size=GetLong(image,"fileSize") ?? (exists ? new FileInfo(full).Length : 0);
@@ -61,7 +68,7 @@ public sealed class VhaImporter(SqliteLibraryStore store)
                 imported++;
             }
         }
-        return new LegacyImportResult(hubName,imported,missing,roots.Count,version);
+        return new LegacyImportResult(hubName,imported,missing,duplicateEntries,roots.Count,version);
     }
 
     private static string? GetString(JsonElement e,string name) => e.TryGetProperty(name,out var v) && v.ValueKind==JsonValueKind.String ? v.GetString() : null;
