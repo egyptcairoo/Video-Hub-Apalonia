@@ -33,10 +33,12 @@ public sealed partial class MainWindow : Window
             }
             if (response is null) throw new HttpRequestException("Backend service did not start.");
             using (response)
-            BackendStatus.Text = response.IsSuccessStatusCode ? "Backend: connected" : "Backend: error";
-            BackendStatus.Foreground = response.IsSuccessStatusCode
-                ? Avalonia.Media.Brushes.LightGreen : Avalonia.Media.Brushes.OrangeRed;
-            if (response.IsSuccessStatusCode) { await LoadColumnsAsync(); await RefreshVideosAsync(); }
+            {
+                BackendStatus.Text = response.IsSuccessStatusCode ? "Backend: connected" : "Backend: error";
+                BackendStatus.Foreground = response.IsSuccessStatusCode
+                    ? Avalonia.Media.Brushes.LightGreen : Avalonia.Media.Brushes.OrangeRed;
+                if (response.IsSuccessStatusCode) { await LoadColumnsAsync(); await RefreshVideosAsync(); }
+            }
         }
         catch
         {
