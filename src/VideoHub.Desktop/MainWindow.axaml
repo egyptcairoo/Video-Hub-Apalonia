@@ -1,0 +1,41 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="VideoHub.Desktop.MainWindow"
+        Title="Video Hub" Width="1440" Height="900" MinWidth="1000" MinHeight="650">
+  <Grid RowDefinitions="Auto,*" ColumnDefinitions="260,*">
+    <Border Grid.Row="0" Grid.ColumnSpan="2" Padding="18,12" Background="#20242B">
+      <StackPanel Orientation="Horizontal" Spacing="14">
+        <TextBlock Text="VIDEO HUB" FontSize="18" FontWeight="Bold" Foreground="White" />
+        <TextBlock Text="Avalonia edition" Margin="0,3,0,0" Foreground="#AAB4C0" />
+      </StackPanel>
+    </Border>
+    <Border Grid.Row="1" Grid.Column="0" Background="#252B34" Padding="16">
+      <StackPanel Spacing="12">
+        <TextBlock Text="LIBRARY" Foreground="#9EABB9" FontWeight="Bold" />
+        <Button Content="All videos" HorizontalAlignment="Stretch" />
+        <Button Content="Folders" HorizontalAlignment="Stretch" />
+        <Button Content="Duplicates" HorizontalAlignment="Stretch" />
+        <Button Content="Library health" HorizontalAlignment="Stretch" />
+        <Separator Margin="0,8" />
+        <TextBlock Text="SCANNING" Foreground="#9EABB9" FontWeight="Bold" />
+        <Button Content="Add folder…" HorizontalAlignment="Stretch" />
+        <Button Content="Scan selected folders" HorizontalAlignment="Stretch" />
+        <TextBlock Text="No folders indexed yet." Foreground="#AAB4C0" TextWrapping="Wrap" />
+      </StackPanel>
+    </Border>
+    <Grid Grid.Row="1" Grid.Column="1" RowDefinitions="Auto,*">
+      <Border Padding="18" BorderBrush="#343B46" BorderThickness="0,0,0,1">
+        <StackPanel Spacing="8">
+          <TextBlock Text="Your video library" FontSize="24" FontWeight="SemiBold" />
+          <TextBlock Text="The Avalonia desktop shell is in place. Library browsing, configurable columns, metadata extraction and duplicate analysis are being migrated into the .NET service." TextWrapping="Wrap" Foreground="#687382" />
+        </StackPanel>
+      </Border>
+      <Border Grid.Row="1" Margin="18" BorderBrush="#D5DAE1" BorderThickness="1" CornerRadius="8" Padding="20">
+        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="8">
+          <TextBlock Text="No library loaded" FontSize="20" FontWeight="SemiBold" />
+          <TextBlock Text="Add a folder to begin. The app will not scan all drives automatically." Foreground="#687382" />
+        </StackPanel>
+      </Border>
+    </Grid>
+  </Grid>
+</Window>
