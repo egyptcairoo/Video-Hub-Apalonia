@@ -7,6 +7,7 @@ public sealed class LibraryOptions
         "VideoHub", "library.db");
     public string FfprobePath { get; set; } = "ffprobe";
     public string FfmpegPath { get; set; } = "ffmpeg";
+    public string AssetDirectory { get; set; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "VideoHub", "assets");
 }
 
 public sealed record AddFolderRequest(string Path, bool IncludeSubfolders = true);

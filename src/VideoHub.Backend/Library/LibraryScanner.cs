@@ -3,7 +3,7 @@ using VideoHub.Core.Media;
 
 namespace VideoHub.Backend.Library;
 
-public sealed class LibraryScanner(SqliteLibraryStore store, FfprobeService probe)
+public sealed class LibraryScanner(SqliteLibraryStore store, FfprobeService probe, FfmpegAssetService assets)
 {
     private static readonly HashSet<string> Extensions = new(StringComparer.OrdinalIgnoreCase)
     { ".mp4",".mkv",".mov",".avi",".wmv",".webm",".m4v",".mpg",".mpeg",".ts",".m2ts",".flv",".3gp",".ogv" };
@@ -62,12 +62,17 @@ public sealed class LibraryScanner(SqliteLibraryStore store, FfprobeService prob
                             var reused=moved with { FullPath=Path.GetFullPath(path), FileName=fi.Name, DirectoryPath=fi.DirectoryName, FileSizeBytes=fi.Length, ModifiedAt=fi.LastWriteTimeUtc, IndexedAt=DateTimeOffset.UtcNow };
                             await store.RelocateAsync(reused,quick,linked.Token); indexed++; continue;
                         }
-                        var mustProbe = profile.MetadataEnabled || profile.MinimumDurationSeconds.HasValue || profile.MaximumDurationSeconds.HasValue;
+                        var mustProbe = profile.MetadataEnabled || profile.ThumbnailsEnabled || profile.StoryboardsEnabled || profile.PreviewClipsEnabled || profile.MinimumDurationSeconds.HasValue || profile.MaximumDurationSeconds.HasValue;
                         VideoRecord record;
-                        if (mustProbe) record = await probe.ReadAsync(path,linked.Token);
+                        if (mustProbe)
+                        {
+                            var probed=await probe.ReadAsync(path,linked.Token);
+                            record=profile.MetadataEnabled ? probed : new VideoRecord { Id=probed.Id,FullPath=probed.FullPath,FileName=probed.FileName,DirectoryPath=probed.DirectoryPath,FileSizeBytes=probed.FileSizeBytes,CreatedAt=probed.CreatedAt,ModifiedAt=probed.ModifiedAt,DurationSeconds=probed.DurationSeconds,IndexedAt=DateTimeOffset.UtcNow };
+                        }
                         else record = new VideoRecord { Id=Guid.NewGuid(), FullPath=fullPath, FileName=fi.Name, DirectoryPath=fi.DirectoryName, FileSizeBytes=fi.Length, CreatedAt=fi.CreationTimeUtc, ModifiedAt=fi.LastWriteTimeUtc, IndexedAt=DateTimeOffset.UtcNow };
                         if (profile.MinimumDurationSeconds.HasValue && (record.DurationSeconds ?? 0) < profile.MinimumDurationSeconds.Value) { skipped++; continue; }
                         if (profile.MaximumDurationSeconds.HasValue && (record.DurationSeconds ?? double.MaxValue) > profile.MaximumDurationSeconds.Value) { skipped++; continue; }
+                        record=await assets.GenerateAsync(record,profile,linked.Token);
                         await store.UpsertAsync(record with { ContentFingerprint=fullFingerprint },quick,linked.Token); indexed++;
                     }
                     catch(OperationCanceledException) { throw; }

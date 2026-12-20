@@ -7,6 +7,7 @@ var options = builder.Configuration.GetSection("VideoHub").Get<LibraryOptions>()
 builder.Services.AddSingleton(options);
 builder.Services.AddSingleton<SqliteLibraryStore>();
 builder.Services.AddSingleton<FfprobeService>();
+builder.Services.AddSingleton<FfmpegAssetService>();
 builder.Services.AddSingleton<LibraryScanner>();
 builder.Services.AddSingleton<VhaImporter>();
 
