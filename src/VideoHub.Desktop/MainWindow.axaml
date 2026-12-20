@@ -34,7 +34,7 @@
     <Grid Grid.Row="1" Grid.Column="1" RowDefinitions="Auto,*,Auto">
       <Border Padding="18" BorderBrush="#343B46" BorderThickness="0,0,0,1">
         <StackPanel Spacing="8">
-          <TextBlock x:Name="ViewHeaderText" Text="Your video library" FontSize="24" FontWeight="SemiBold" Foreground="#F2F4F7" />
+          <StackPanel Orientation="Horizontal" Spacing="8"><TextBlock x:Name="ViewHeaderText" Text="Your video library" FontSize="24" FontWeight="SemiBold" Foreground="#F2F4F7" /><Button Content="A−" Click="OnSmallerRowsClick" /><Button Content="A+" Click="OnLargerRowsClick" /></StackPanel>
           <TextBlock x:Name="ViewSummaryText" Text="Indexed media and metadata" Foreground="#AAB4C0" />
         </StackPanel>
       </Border>
@@ -48,6 +48,9 @@
         <StackPanel Spacing="4">
           <TextBlock Text="SELECTED FILE — FULL PATH" Foreground="#9EABB9" FontSize="11" FontWeight="Bold" />
           <TextBlock x:Name="SelectedPathText" Text="Select a video to see its full path." Foreground="#F2F4F7" TextWrapping="Wrap" />
+          <StackPanel Orientation="Horizontal" Spacing="8"><Button Content="Show file name" Click="OnShowFileNameClick" /><Button Content="Show metadata" Click="OnShowMetadataClick" /></StackPanel>
+          <TextBlock x:Name="SelectedFileNameText" Foreground="#F2F4F7" />
+          <TextBlock x:Name="SelectedMetadataText" Foreground="#AAB4C0" TextWrapping="Wrap" />
         </StackPanel>
       </Border>
     </Grid>
