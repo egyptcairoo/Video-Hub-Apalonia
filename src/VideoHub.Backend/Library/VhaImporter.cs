@@ -32,7 +32,7 @@ public sealed class VhaImporter(SqliteLibraryStore store)
         }
 
         foreach(var folder in roots.Values.Distinct(StringComparer.OrdinalIgnoreCase))
-            if(Directory.Exists(folder)) await store.AddFolderAsync(folder,true,ct);
+            await store.AddFolderAsync(folder,true,ct);
 
         var imported=0; var missing=0; var duplicateEntries=0;
         var seenPaths=new HashSet<string>(OperatingSystem.IsWindows()?StringComparer.OrdinalIgnoreCase:StringComparer.Ordinal);
