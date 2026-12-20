@@ -63,7 +63,7 @@ public sealed class LibraryScanner(SqliteLibraryStore store, FfprobeService prob
                             var reused=moved with { FullPath=Path.GetFullPath(path), FileName=fi.Name, DirectoryPath=fi.DirectoryName, FileSizeBytes=fi.Length, ModifiedAt=fi.LastWriteTimeUtc, IndexedAt=DateTimeOffset.UtcNow };
                             await store.RelocateAsync(reused,quick,linked.Token); indexed++; continue;
                         }
-                        var mustProbe = profile.MetadataEnabled || profile.ThumbnailsEnabled || profile.StoryboardsEnabled || profile.PreviewClipsEnabled || profile.MinimumDurationSeconds.HasValue || profile.MaximumDurationSeconds.HasValue;
+                        var mustProbe = profile.MetadataEnabled || profile.ThumbnailsEnabled || profile.StoryboardsEnabled || profile.PreviewClipsEnabled || profile.FingerprintsEnabled || profile.MinimumDurationSeconds.HasValue || profile.MaximumDurationSeconds.HasValue;
                         VideoRecord record;
                         if (mustProbe)
                         {
