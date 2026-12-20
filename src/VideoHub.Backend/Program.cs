@@ -33,6 +33,19 @@ app.MapPost("/api/import/vha", async (HttpRequest request, VhaImporter importer,
     if (request.ContentLength == 0) return Results.BadRequest(new { error="The selected VHA file is empty." });
     return Results.Ok(await importer.ImportAsync(request.Body,ct));
 });
+app.MapGet("/api/columns/available", () => Results.Ok(VideoHub.Core.Library.LibraryColumnCatalog.Available));
+app.MapGet("/api/columns/layouts", async (SqliteLibraryStore library, CancellationToken ct) => Results.Ok(await library.GetColumnLayoutsAsync(ct)));
+app.MapPut("/api/columns/layouts", async (VideoHub.Core.Library.ColumnLayout layout, SqliteLibraryStore library, CancellationToken ct) =>
+{
+    if (string.IsNullOrWhiteSpace(layout.Name)) return Results.BadRequest(new { error="Layout name is required." });
+    await library.SaveColumnLayoutAsync(layout,ct);
+    return Results.Ok(layout);
+});
+app.MapDelete("/api/columns/layouts/{name}", async (string name, SqliteLibraryStore library, CancellationToken ct) =>
+{
+    await library.DeleteColumnLayoutAsync(name,ct);
+    return Results.NoContent();
+});
 app.MapGet("/api/settings/global", async (SqliteLibraryStore library, CancellationToken ct) => Results.Ok(await library.GetProfileAsync("global","",ct)));
 app.MapPut("/api/settings/global", async (VideoHub.Core.Scanning.ExtractionProfile profile, SqliteLibraryStore library, CancellationToken ct) =>
 {

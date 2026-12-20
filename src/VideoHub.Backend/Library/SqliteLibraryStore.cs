@@ -211,6 +211,38 @@ public sealed class SqliteLibraryStore
         return groups;
     }
 
+    public async Task<List<VideoHub.Core.Library.ColumnLayout>> GetColumnLayoutsAsync(CancellationToken ct)
+    {
+        var layouts=new List<VideoHub.Core.Library.ColumnLayout>();
+        await using var db=await OpenAsync(ct);
+        var cmd=db.CreateCommand(); cmd.CommandText="SELECT name,columns_json,is_default FROM column_layouts ORDER BY name COLLATE NOCASE";
+        await using var r=await cmd.ExecuteReaderAsync(ct);
+        while(await r.ReadAsync(ct))
+        {
+            var columns=System.Text.Json.JsonSerializer.Deserialize<List<VideoHub.Core.Library.LibraryColumn>>(r.GetString(1)) ?? [];
+            layouts.Add(new VideoHub.Core.Library.ColumnLayout { Name=r.GetString(0), Columns=columns, IsDefault=r.GetInt32(2)!=0 });
+        }
+        return layouts;
+    }
+
+    public async Task SaveColumnLayoutAsync(VideoHub.Core.Library.ColumnLayout layout,CancellationToken ct)
+    {
+        var json=System.Text.Json.JsonSerializer.Serialize(layout.Columns);
+        await using var db=await OpenAsync(ct);
+        var cmd=db.CreateCommand();
+        cmd.CommandText="INSERT INTO column_layouts(name,columns_json,is_default,updated_utc) VALUES($name,$columns,$default,$now) ON CONFLICT(name) DO UPDATE SET columns_json=excluded.columns_json,is_default=excluded.is_default,updated_utc=excluded.updated_utc";
+        cmd.Parameters.AddWithValue("$name",layout.Name); cmd.Parameters.AddWithValue("$columns",json);
+        cmd.Parameters.AddWithValue("$default",layout.IsDefault?1:0); cmd.Parameters.AddWithValue("$now",DateTimeOffset.UtcNow.ToString("O"));
+        await cmd.ExecuteNonQueryAsync(ct);
+    }
+
+    public async Task DeleteColumnLayoutAsync(string name,CancellationToken ct)
+    {
+        await using var db=await OpenAsync(ct); var cmd=db.CreateCommand();
+        cmd.CommandText="DELETE FROM column_layouts WHERE name=$name"; cmd.Parameters.AddWithValue("$name",name);
+        await cmd.ExecuteNonQueryAsync(ct);
+    }
+
     public async Task SaveLegacyImportAsync(string hubName, int version, string sourceJson, CancellationToken ct)
     {
         await using var db = await OpenAsync(ct);
