@@ -42,7 +42,8 @@ public sealed class LibraryScanner(SqliteLibraryStore store, FfprobeService prob
                         var fi=new FileInfo(path);
                         var quick=await QuickFingerprintAsync(path,linked.Token);
                         var existing=await store.FindByPathAsync(path,linked.Token);
-                        if(existing is not null && existing.FileSizeBytes==fi.Length && existing.ModifiedAt==fi.LastWriteTimeUtc)
+                        if(existing is not null && existing.FileSizeBytes==fi.Length && existing.ModifiedAt==fi.LastWriteTimeUtc &&
+                           (existing.ContentFingerprint is not null || (!profile.FingerprintsEnabled && !profile.DuplicateDetectionEnabled)))
                         { skipped++; continue; }
                         var needsFingerprint = profile.FingerprintsEnabled || profile.DuplicateDetectionEnabled;
                         var fullFingerprint = needsFingerprint ? await FullFingerprintAsync(path,linked.Token) : null;
