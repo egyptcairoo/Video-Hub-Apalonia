@@ -36,13 +36,13 @@ public sealed class LibraryScanner(SqliteLibraryStore store, FfprobeService prob
                     var extension = Path.GetExtension(path);
                     if (!Extensions.Contains(extension) || (include.Count > 0 && !include.Contains(extension)) || exclude.Contains(extension)) continue;
                     var fullPath = Path.GetFullPath(path);
+                    if (skippedDirectories.Any(dir => fullPath.StartsWith(dir.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase))) continue;
                     if (!seenPaths.Add(fullPath))
                     {
                         await store.RecordLibraryEntryDuplicateAsync(fullPath,"overlapping-scan-roots",null,linked.Token);
                         skipped++;
                         continue;
                     }
-                    if (skippedDirectories.Any(dir => fullPath.StartsWith(dir.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase))) continue;
                     discovered++; current=path; _status=new("scanning",discovered,indexed,skipped,failed,current);
                     try
                     {

@@ -74,7 +74,7 @@ public sealed partial class MainWindow : Window
             response.EnsureSuccessStatusCode();
             var result = await response.Content.ReadFromJsonAsync<ImportResult>();
             ScanStatusText.Text = result is null ? "VHA library imported." :
-                $"Imported {result.Imported} entries from {result.HubName}; {result.MissingOnDisk} are currently offline/missing.";
+                $"Imported {result.Imported} entries from {result.HubName}; {result.MissingOnDisk} missing/offline, {result.DuplicateLibraryEntries} repeated library listings consolidated.";
             await RefreshVideosAsync();
         }
         catch (Exception ex) { ScanStatusText.Text = "Import failed: " + ex.Message; }
@@ -121,6 +121,7 @@ public sealed partial class MainWindow : Window
         public string HubName { get; set; } = "";
         public int Imported { get; set; }
         public int MissingOnDisk { get; set; }
+        public int DuplicateLibraryEntries { get; set; }
     }
 
     private sealed class ScanResult

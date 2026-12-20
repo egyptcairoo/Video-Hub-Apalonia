@@ -207,7 +207,7 @@ public sealed class SqliteLibraryStore
         await using var db=await OpenAsync(ct);
         var cmd=db.CreateCommand(); cmd.CommandText="SELECT full_path,COUNT(*),GROUP_CONCAT(source,',') FROM library_entry_duplicates GROUP BY full_path ORDER BY COUNT(*) DESC";
         await using var r=await cmd.ExecuteReaderAsync(ct);
-        while(await r.ReadAsync(ct)) groups.Add(new { fullPath=r.GetString(0), repeatedListings=r.GetInt32(1), sources=r.GetString(2).Split(',') });
+        while(await r.ReadAsync(ct)) groups.Add(new { fullPath=r.GetString(0), repeatedListings=r.GetInt32(1)+1, sources=r.GetString(2).Split(',') });
         return groups;
     }
 
