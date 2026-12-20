@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Net.Http.Json;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Data;
 using VideoHub.Core.Library;
@@ -131,6 +132,20 @@ public sealed partial class MainWindow : Window
             ScanStatusText.Text = $"{_videos.Count} videos in the indexed library.";
         }
         catch (Exception ex) { ScanStatusText.Text = "Library unavailable: " + ex.Message; }
+    }
+
+    private void OnOpenSecondDisplayClick(object? sender,Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        var target=Screens.All.FirstOrDefault(screen=>!screen.IsPrimary);
+        if(target is null) { ScanStatusText.Text="No second display is currently available."; return; }
+        var window=new MainWindow
+        {
+            WindowStartupLocation=WindowStartupLocation.Manual,
+            Position=new PixelPoint(target.WorkingArea.X,target.WorkingArea.Y),
+            Width=target.WorkingArea.Width/target.Scaling,
+            Height=target.WorkingArea.Height/target.Scaling
+        };
+        window.Show();
     }
 
     private async void OnAllVideosClick(object? sender,Avalonia.Interactivity.RoutedEventArgs e) => await RefreshVideosAsync();

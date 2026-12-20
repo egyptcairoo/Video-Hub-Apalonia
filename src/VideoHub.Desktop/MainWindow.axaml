@@ -18,6 +18,7 @@
         <Button Content="Folders" HorizontalAlignment="Stretch" Click="OnFoldersClick" />
         <Button Content="Duplicates" HorizontalAlignment="Stretch" Click="OnDuplicatesClick" />
         <Button Content="Library health" HorizontalAlignment="Stretch" Click="OnHealthClick" />
+        <Button Content="Open on another display" HorizontalAlignment="Stretch" Click="OnOpenSecondDisplayClick" />
         <Separator Margin="0,8" />
         <TextBlock Text="SCANNING" Foreground="#9EABB9" FontWeight="Bold" />
         <Button Content="Add folder…" HorizontalAlignment="Stretch" Click="OnAddFolderClick" />
