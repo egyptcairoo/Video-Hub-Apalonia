@@ -1,0 +1,43 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="VideoHub.Desktop.ColumnLayoutWindow" x:CompileBindings="False"
+        Title="Configure library columns" Width="900" Height="680" MinWidth="760" MinHeight="560">
+  <Grid RowDefinitions="Auto,*,Auto" Margin="18" ColumnDefinitions="*,*">
+    <StackPanel Grid.ColumnSpan="2" Spacing="6">
+      <TextBlock Text="Configure metadata columns" FontSize="22" FontWeight="SemiBold" />
+      <TextBlock Text="Add fields, remove fields, change order and width, then save the layout." Foreground="#687382" />
+      <Grid ColumnDefinitions="Auto,*" Margin="0,6,0,10">
+        <TextBlock Text="Layout name" VerticalAlignment="Center" Margin="0,0,8,0" />
+        <TextBox x:Name="LayoutName" Grid.Column="1" Text="Default" />
+      </Grid>
+    </StackPanel>
+    <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,8,0" Spacing="6">
+      <TextBlock Text="Available metadata fields" FontWeight="Bold" />
+      <ListBox x:Name="AvailableList">
+        <ListBox.ItemTemplate><DataTemplate><StackPanel Orientation="Horizontal" Spacing="8"><TextBlock Text="{Binding Header}" /><TextBlock Text="{Binding Key}" Foreground="#687382" /></StackPanel></DataTemplate></ListBox.ItemTemplate>
+      </ListBox>
+      <Button Content="Add selected →" Click="OnAddClick" />
+    </StackPanel>
+    <StackPanel Grid.Row="1" Grid.Column="1" Margin="8,0,0,0" Spacing="6">
+      <TextBlock Text="Layout columns (top to bottom)" FontWeight="Bold" />
+      <ListBox x:Name="SelectedList" SelectionChanged="OnSelectedChanged">
+        <ListBox.ItemTemplate><DataTemplate><StackPanel Orientation="Horizontal" Spacing="8"><TextBlock Text="{Binding Header}" /><TextBlock Text="{Binding Width}" Foreground="#687382" /></StackPanel></DataTemplate></ListBox.ItemTemplate>
+      </ListBox>
+      <WrapPanel>
+        <Button Content="Remove" Click="OnRemoveClick" Margin="0,0,6,0" />
+        <Button Content="↑" Click="OnMoveUpClick" Margin="0,0,6,0" />
+        <Button Content="↓" Click="OnMoveDownClick" />
+      </WrapPanel>
+      <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,6,0,0">
+        <TextBlock Text="Width" VerticalAlignment="Center" Margin="0,0,8,0" />
+        <TextBox x:Name="ColumnWidth" Grid.Column="1" />
+        <CheckBox x:Name="ColumnVisible" Grid.Column="2" Content="Visible" IsChecked="True" Margin="12,0,0,0" />
+      </Grid>
+      <Button Content="Apply width / visibility" Click="OnApplyColumnClick" />
+    </StackPanel>
+    <StackPanel Grid.Row="2" Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,12,0,0">
+      <TextBlock x:Name="StatusText" VerticalAlignment="Center" Foreground="#B45309" />
+      <Button Content="Cancel" Click="OnCancelClick" />
+      <Button Content="Save layout" Click="OnSaveClick" />
+    </StackPanel>
+  </Grid>
+</Window>
