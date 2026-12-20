@@ -56,6 +56,7 @@ public sealed class LibraryScanner(SqliteLibraryStore store, FfprobeService prob
                         var fullFingerprint = needsFingerprint ? await FullFingerprintAsync(path,linked.Token) : null;
                         var moved = needsFingerprint ? await store.FindRelocatedAsync(quick,linked.Token) : null;
                         if(moved is not null && moved.FileSizeBytes==fi.Length &&
+                           !File.Exists(moved.FullPath) && Directory.Exists(Path.GetDirectoryName(moved.FullPath)) &&
                            !string.IsNullOrWhiteSpace(moved.ContentFingerprint) &&
                            string.Equals(moved.ContentFingerprint,fullFingerprint,StringComparison.OrdinalIgnoreCase))
                         {
