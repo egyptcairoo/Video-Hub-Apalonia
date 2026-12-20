@@ -13,6 +13,7 @@ public sealed partial class MainWindow : Window
 {
     private static readonly HttpClient Api = new() { BaseAddress = new Uri("http://127.0.0.1:5080/") };
     private readonly ObservableCollection<VideoRow> _videos = new();
+    private double _rowHeight=34;
 
     public MainWindow()
     {
@@ -229,6 +230,24 @@ public sealed partial class MainWindow : Window
                 VideoGrid.Columns.Add(new DataGridTextColumn { Header=column.Header, Binding=new Binding(column.Key), Width=new DataGridLength(column.Width) });
         }
         catch { }
+    }
+
+    private void OnSmallerRowsClick(object? sender,Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        _rowHeight=Math.Max(22,_rowHeight-4); VideoGrid.RowHeight=_rowHeight;
+    }
+    private void OnLargerRowsClick(object? sender,Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        _rowHeight=Math.Min(90,_rowHeight+4); VideoGrid.RowHeight=_rowHeight;
+    }
+    private void OnShowFileNameClick(object? sender,Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if(VideoGrid.SelectedItem is VideoRow row) SelectedFileNameText.Text=row.FileName;
+    }
+    private void OnShowMetadataClick(object? sender,Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if(VideoGrid.SelectedItem is VideoRow row)
+            SelectedMetadataText.Text=$"{row.Width}x{row.Height} | {row.FrameRate:F3} fps | {row.BitRate} bps | video: {row.VideoCodec} | audio: {row.AudioCodec} | {row.AudioChannels} ch | {row.AudioSampleRate} Hz | {row.ContainerFormat} | {row.DurationSeconds:F1} sec";
     }
 
     private void OnVideoSelectionChanged(object? sender, SelectionChangedEventArgs e)
