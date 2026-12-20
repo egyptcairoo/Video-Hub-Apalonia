@@ -174,6 +174,31 @@ public sealed class SqliteLibraryStore
         await cmd.ExecuteNonQueryAsync(ct);
     }
 
+    public async Task<VideoHub.Core.Scanning.ExtractionProfile> GetProfileAsync(string scope, string scopePath, CancellationToken ct)
+    {
+        await using var db = await OpenAsync(ct);
+        var cmd = db.CreateCommand();
+        cmd.CommandText = "SELECT settings_json FROM extraction_profiles WHERE scope=$scope AND scope_path=$path";
+        cmd.Parameters.AddWithValue("$scope",scope); cmd.Parameters.AddWithValue("$path",scopePath);
+        var json = await cmd.ExecuteScalarAsync(ct) as string;
+        return json is null ? new VideoHub.Core.Scanning.ExtractionProfile() :
+            System.Text.Json.JsonSerializer.Deserialize<VideoHub.Core.Scanning.ExtractionProfile>(json) ?? new();
+    }
+
+    public async Task SaveProfileAsync(string scope, string scopePath, VideoHub.Core.Scanning.ExtractionProfile profile, CancellationToken ct)
+    {
+        var json = System.Text.Json.JsonSerializer.Serialize(profile);
+        await using var db = await OpenAsync(ct);
+        var cmd = db.CreateCommand();
+        cmd.CommandText = """
+        INSERT INTO extraction_profiles(scope,scope_path,settings_json,updated_utc) VALUES($scope,$path,$json,$now)
+        ON CONFLICT(scope,scope_path) DO UPDATE SET settings_json=excluded.settings_json,updated_utc=excluded.updated_utc
+        """;
+        cmd.Parameters.AddWithValue("$scope",scope); cmd.Parameters.AddWithValue("$path",scopePath);
+        cmd.Parameters.AddWithValue("$json",json); cmd.Parameters.AddWithValue("$now",DateTimeOffset.UtcNow.ToString("O"));
+        await cmd.ExecuteNonQueryAsync(ct);
+    }
+
     public async Task<object> GetHealthAsync(CancellationToken ct)
     {
         await using var db = await OpenAsync(ct);

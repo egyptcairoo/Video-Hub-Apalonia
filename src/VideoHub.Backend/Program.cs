@@ -26,6 +26,23 @@ app.MapPost("/api/folders", async (AddFolderRequest request, SqliteLibraryStore 
 });
 app.MapGet("/api/duplicates/candidates", async (SqliteLibraryStore library, CancellationToken ct) => Results.Ok(await library.GetDuplicateCandidatesAsync(ct)));
 app.MapGet("/api/duplicates/exact", async (SqliteLibraryStore library, CancellationToken ct) => Results.Ok(await library.GetExactDuplicatesAsync(ct)));
+app.MapGet("/api/settings/global", async (SqliteLibraryStore library, CancellationToken ct) => Results.Ok(await library.GetProfileAsync("global","",ct)));
+app.MapPut("/api/settings/global", async (VideoHub.Core.Scanning.ExtractionProfile profile, SqliteLibraryStore library, CancellationToken ct) =>
+{
+    await library.SaveProfileAsync("global","",profile,ct);
+    return Results.Ok(profile);
+});
+app.MapGet("/api/settings/folder", async (string path, SqliteLibraryStore library, CancellationToken ct) =>
+{
+    if (string.IsNullOrWhiteSpace(path)) return Results.BadRequest(new { error="Folder path is required." });
+    return Results.Ok(await library.GetProfileAsync("folder",Path.GetFullPath(path),ct));
+});
+app.MapPut("/api/settings/folder", async (string path, VideoHub.Core.Scanning.ExtractionProfile profile, SqliteLibraryStore library, CancellationToken ct) =>
+{
+    if (string.IsNullOrWhiteSpace(path)) return Results.BadRequest(new { error="Folder path is required." });
+    await library.SaveProfileAsync("folder",Path.GetFullPath(path),profile,ct);
+    return Results.Ok(profile);
+});
 app.MapGet("/api/videos", async (SqliteLibraryStore library, CancellationToken ct) =>
     Results.Ok(await library.ListVideosAsync(ct)));
 app.MapPost("/api/scan", async (ScanRequest request, LibraryScanner scanner, CancellationToken ct) =>
