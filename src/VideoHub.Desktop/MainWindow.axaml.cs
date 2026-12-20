@@ -146,6 +146,25 @@ public sealed partial class MainWindow : Window
         catch(Exception ex) { ScanStatusText.Text="Could not load folders: "+ex.Message; }
     }
 
+    private async void OnRemoveFolderClick(object? sender,Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if(VideoGrid.SelectedItem is not FolderRow folder) { ScanStatusText.Text="Select a folder in the Folders view first."; return; }
+        try
+        {
+            using var response=await Api.DeleteAsync("api/folders?path="+Uri.EscapeDataString(folder.Path));
+            response.EnsureSuccessStatusCode();
+            await OnReloadFoldersAsync();
+            ScanStatusText.Text="Folder removed from scan roots. Indexed video entries were retained.";
+        }
+        catch(Exception ex) { ScanStatusText.Text="Could not remove folder: "+ex.Message; }
+    }
+
+    private async Task OnReloadFoldersAsync()
+    {
+        var folders=await Api.GetFromJsonAsync<List<FolderRow>>("api/folders") ?? [];
+        VideoGrid.ItemsSource=folders;
+    }
+
     private async void OnDuplicatesClick(object? sender,Avalonia.Interactivity.RoutedEventArgs e)
     {
         try

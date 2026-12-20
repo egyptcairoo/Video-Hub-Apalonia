@@ -281,12 +281,41 @@ public sealed class SqliteLibraryStore
         await cmd.ExecuteNonQueryAsync(ct);
     }
 
+    public async Task DisableFolderAsync(string path,CancellationToken ct)
+    {
+        await using var db=await OpenAsync(ct); var cmd=db.CreateCommand();
+        cmd.CommandText="UPDATE folders SET enabled=0 WHERE path=$path COLLATE NOCASE";
+        cmd.Parameters.AddWithValue("$path",Path.GetFullPath(path));
+        await cmd.ExecuteNonQueryAsync(ct);
+    }
+
     public async Task<object> GetHealthAsync(CancellationToken ct)
     {
-        await using var db = await OpenAsync(ct);
-        var cmd = db.CreateCommand(); cmd.CommandText = "SELECT (SELECT COUNT(*) FROM videos),(SELECT COUNT(*) FROM folders),(SELECT COUNT(DISTINCT quick_fingerprint) FROM videos WHERE quick_fingerprint IS NOT NULL)";
-        await using var r = await cmd.ExecuteReaderAsync(ct); await r.ReadAsync(ct);
-        return new { indexedVideos = r.GetInt64(0), registeredFolders = r.GetInt64(1), distinctQuickFingerprints = r.GetInt64(2) };
+        long indexed,registered,signatures,exactGroups,entryRepeats;
+        await using (var db = await OpenAsync(ct))
+        {
+            var cmd = db.CreateCommand();
+            cmd.CommandText = "SELECT (SELECT COUNT(*) FROM videos),(SELECT COUNT(*) FROM folders WHERE enabled=1),(SELECT COUNT(DISTINCT quick_fingerprint) FROM videos WHERE quick_fingerprint IS NOT NULL),(SELECT COUNT(*) FROM (SELECT content_fingerprint FROM videos WHERE content_fingerprint IS NOT NULL GROUP BY content_fingerprint HAVING COUNT(*)>1)),(SELECT COUNT(DISTINCT full_path) FROM library_entry_duplicates)";
+            await using var r = await cmd.ExecuteReaderAsync(ct); await r.ReadAsync(ct);
+            indexed=r.GetInt64(0); registered=r.GetInt64(1); signatures=r.GetInt64(2); exactGroups=r.GetInt64(3); entryRepeats=r.GetInt64(4);
+        }
+        var roots=await GetFoldersAsync(ct);
+        var offlineRoots=roots.Where(x=>!Directory.Exists(x.Path)).Select(x=>Path.GetFullPath(x.Path)).ToArray();
+        var missing=0; var offlineCount=0;
+        await using (var db=await OpenAsync(ct))
+        {
+            var cmd=db.CreateCommand(); cmd.CommandText="SELECT full_path FROM videos";
+            await using var r=await cmd.ExecuteReaderAsync(ct);
+            while(await r.ReadAsync(ct))
+            {
+                var path=r.GetString(0);
+                if(offlineRoots.Any(root=>path.StartsWith(root.TrimEnd(Path.DirectorySeparatorChar)+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase))) { offlineCount++; continue; }
+                if(!File.Exists(path)) missing++;
+            }
+        }
+        return new { indexedVideos=indexed, registeredFolders=registered, offlineFolders=offlineRoots.Length,
+            missingFiles=missing, videosOnOfflineFolders=offlineCount, distinctQuickFingerprints=signatures,
+            exactDuplicateGroups=exactGroups, repeatedLibraryEntryPaths=entryRepeats };
     }
 
     public async Task<List<VideoRecord>> ListVideosAsync(CancellationToken ct)

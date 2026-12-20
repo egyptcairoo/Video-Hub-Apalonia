@@ -19,6 +19,12 @@ app.MapGet("/api/health", async (SqliteLibraryStore library, CancellationToken c
     Results.Ok(new { service="VideoHub.Backend", status="ok", library=await library.GetHealthAsync(ct) }));
 app.MapGet("/api/folders", async (SqliteLibraryStore library, CancellationToken ct) =>
     Results.Ok((await library.GetFoldersAsync(ct)).Select(f => new { path=f.Path, includeSubfolders=f.Recursive })));
+app.MapDelete("/api/folders", async (string path, SqliteLibraryStore library, CancellationToken ct) =>
+{
+    if (string.IsNullOrWhiteSpace(path)) return Results.BadRequest(new { error="Folder path is required." });
+    await library.DisableFolderAsync(path,ct);
+    return Results.NoContent();
+});
 app.MapPost("/api/folders", async (AddFolderRequest request, SqliteLibraryStore library, CancellationToken ct) =>
 {
     if (!Directory.Exists(request.Path)) return Results.BadRequest(new { error="Folder does not exist." });
