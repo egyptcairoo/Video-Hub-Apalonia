@@ -18,7 +18,7 @@ await store.InitializeAsync();
 app.MapGet("/api/health", async (SqliteLibraryStore library, CancellationToken ct) =>
     Results.Ok(new { service="VideoHub.Backend", status="ok", library=await library.GetHealthAsync(ct) }));
 app.MapGet("/api/folders", async (SqliteLibraryStore library, CancellationToken ct) =>
-    Results.Ok(await library.GetFoldersAsync(ct)));
+    Results.Ok((await library.GetFoldersAsync(ct)).Select(f => new { path=f.Path, includeSubfolders=f.Recursive })));
 app.MapPost("/api/folders", async (AddFolderRequest request, SqliteLibraryStore library, CancellationToken ct) =>
 {
     if (!Directory.Exists(request.Path)) return Results.BadRequest(new { error="Folder does not exist." });

@@ -221,11 +221,11 @@ public sealed partial class MainWindow : Window
     public sealed class FolderRow { public string Path { get; set; }=""; public bool IncludeSubfolders { get; set; } }
     public sealed class DuplicateRow { public string Kind { get; set; }=""; public int Count { get; set; } public string Details { get; set; }=""; }
     public sealed class HealthRow { public string Metric { get; set; }=""; public string Value { get; set; }=""; }
-    private sealed class ExactDuplicateGroup { public int Count { get; set; } public string[] Paths { get; set; }=[]; }
-    private sealed class RepeatedEntryGroup { public string FullPath { get; set; }=""; public int RepeatedListings { get; set; } public string[] Sources { get; set; }=[]; }
-    private sealed class CandidateGroup { public int Count { get; set; } public string[] CandidatePaths { get; set; }=[]; }
+    public sealed class ExactDuplicateGroup { public int Count { get; set; } public string[] Paths { get; set; }=[]; }
+    public sealed class RepeatedEntryGroup { public string FullPath { get; set; }=""; public int RepeatedListings { get; set; } public string[] Sources { get; set; }=[]; }
+    public sealed class CandidateGroup { public int Count { get; set; } public string[] CandidatePaths { get; set; }=[]; }
 
-    private sealed class ImportResult
+    public sealed class ImportResult
     {
         public string HubName { get; set; } = "";
         public int Imported { get; set; }
@@ -233,7 +233,7 @@ public sealed partial class MainWindow : Window
         public int DuplicateLibraryEntries { get; set; }
     }
 
-    private sealed class ScanResult
+    public sealed class ScanResult
     {
         public string State { get; set; } = "";
         public int Indexed { get; set; }
