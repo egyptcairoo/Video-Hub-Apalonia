@@ -22,14 +22,14 @@ The Angular/Electron application remains the behavioral reference. Avalonia is a
 ## Planned milestones
 
 - [x] Establish Avalonia / .NET solution and project boundaries.
-- [ ] SQLite schema, migrations and .vha import.
-- [ ] FFprobe metadata extraction and configurable scan queues.
+- [x] Initial SQLite schema and registered-folder persistence (schema evolution and .vha/.vha2 import remain).
+- [x] Initial FFprobe metadata extraction and explicit folder scan endpoint (queues and granular extraction profiles remain).
 - [ ] Thumbnails, storyboards, preview clips and fingerprint sampling.
 - [ ] Duplicate groups, library-entry consolidation and safe cleanup.
-- [ ] Relocation detection, offline-drive tracking and library health.
+- [x] Quick-signature relocation reuse and basic library health counters (offline-drive reconciliation remains).
 - [ ] Configurable metadata columns, saved layouts, search and collections.
 - [ ] Multi-display behavior and cross-platform packaging.
-- [ ] Automated tests, CI builds and migration verification.
+- [x] GitHub Actions build workflow added; build execution and automated tests still need verification.
 
 ## Existing feature reference
 
