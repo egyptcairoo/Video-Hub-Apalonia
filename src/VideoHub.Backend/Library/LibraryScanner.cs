@@ -69,7 +69,7 @@ public sealed class LibraryScanner(SqliteLibraryStore store, FfprobeService prob
                         if (mustProbe)
                         {
                             var probed=await probe.ReadAsync(path,linked.Token);
-                            record=profile.MetadataEnabled ? probed : new VideoRecord { Id=probed.Id,FullPath=probed.FullPath,FileName=probed.FileName,DirectoryPath=probed.DirectoryPath,FileSizeBytes=probed.FileSizeBytes,CreatedAt=probed.CreatedAt,ModifiedAt=probed.ModifiedAt,DurationSeconds=probed.DurationSeconds,IndexedAt=DateTimeOffset.UtcNow };
+                            record=profile.MetadataEnabled ? probed : new VideoRecord { Id=probed.Id,FullPath=probed.FullPath,FileName=probed.FileName,DirectoryPath=probed.DirectoryPath,FileSizeBytes=probed.FileSizeBytes,CreatedAt=probed.CreatedAt,ModifiedAt=probed.ModifiedAt,DurationSeconds=probed.DurationSeconds,FrameRate=extensionRule is null ? null : probed.FrameRate,IndexedAt=DateTimeOffset.UtcNow };
                         }
                         else record = new VideoRecord { Id=Guid.NewGuid(), FullPath=fullPath, FileName=fi.Name, DirectoryPath=fi.DirectoryName, FileSizeBytes=fi.Length, CreatedAt=fi.CreationTimeUtc, ModifiedAt=fi.LastWriteTimeUtc, IndexedAt=DateTimeOffset.UtcNow };
                         if (profile.MinimumDurationSeconds.HasValue && (record.DurationSeconds ?? 0) < profile.MinimumDurationSeconds.Value) { skipped++; continue; }
