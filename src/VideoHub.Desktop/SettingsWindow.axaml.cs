@@ -46,7 +46,7 @@ public sealed partial class SettingsWindow : Window
             FingerprintIntervalSeconds=Num(FingerprintIntervalSeconds.Text,_profile.FingerprintIntervalSeconds), MaxFingerprintSamples=Num(MaxFingerprintSamples.Text,_profile.MaxFingerprintSamples),
             MaxParallelWorkers=Num(MaxParallelWorkers.Text,_profile.MaxParallelWorkers), MemoryLimitMegabytes=Num(MemoryLimitMegabytes.Text,_profile.MemoryLimitMegabytes),
             CpuLimitPercent=Num(CpuLimitPercent.Text,_profile.CpuLimitPercent),
-            IncludeExtensions=Split(IncludeExtensions.Text,','), ExcludeExtensions=Split(ExcludeExtensions.Text,','),
+            IncludeExtensions=Split(IncludeExtensions.Text,","), ExcludeExtensions=Split(ExcludeExtensions.Text,","),
             MinimumDurationSeconds=NullableDouble(MinimumDurationSeconds.Text), MaximumDurationSeconds=NullableDouble(MaximumDurationSeconds.Text),
             SkipDirectories=Split(SkipDirectories.Text,Environment.NewLine)
         };
