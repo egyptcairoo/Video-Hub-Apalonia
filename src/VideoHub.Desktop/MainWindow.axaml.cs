@@ -95,6 +95,13 @@ public sealed partial class MainWindow : Window
         catch (Exception ex) { ScanStatusText.Text = "Scan failed: " + ex.Message; }
     }
 
+    private async void OnSettingsClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        var window = new SettingsWindow();
+        await window.LoadAsync();
+        await window.ShowDialog(this);
+    }
+
     private async void OnRefreshClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
         => await RefreshVideosAsync();
 

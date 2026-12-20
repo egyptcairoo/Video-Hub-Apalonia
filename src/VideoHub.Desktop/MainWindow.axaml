@@ -23,6 +23,7 @@
         <Button Content="Add folder…" HorizontalAlignment="Stretch" Click="OnAddFolderClick" />
         <Button Content="Import VHA2 library…" HorizontalAlignment="Stretch" Click="OnImportVhaClick" />
         <Button Content="Scan registered folders" HorizontalAlignment="Stretch" Click="OnScanClick" />
+        <Button Content="Scan / extraction settings…" HorizontalAlignment="Stretch" Click="OnSettingsClick" />
         <Button Content="Refresh library" HorizontalAlignment="Stretch" Click="OnRefreshClick" />
         <TextBlock x:Name="ScanStatusText" Text="No scan started." Foreground="#AAB4C0" TextWrapping="Wrap" />
         <TextBlock Text="Only folders you add are scanned. No automatic all-drive scan." Foreground="#AAB4C0" TextWrapping="Wrap" FontSize="12" />
