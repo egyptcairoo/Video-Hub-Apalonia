@@ -229,7 +229,7 @@ public sealed class SqliteLibraryStore
     {
         var json=System.Text.Json.JsonSerializer.Serialize(layout.Columns);
         await using var db=await OpenAsync(ct);
-        await using var transaction=await db.BeginTransactionAsync(ct);
+        await using var transaction=db.BeginTransaction();
         if(layout.IsDefault)
         {
             var clear=db.CreateCommand(); clear.Transaction=transaction;
