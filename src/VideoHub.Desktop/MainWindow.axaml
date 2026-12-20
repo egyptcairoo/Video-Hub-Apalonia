@@ -41,7 +41,7 @@
         <DataGrid x:Name="VideoGrid" AutoGenerateColumns="False" IsReadOnly="True"
                   CanUserResizeColumns="True" CanUserReorderColumns="True" CanUserSortColumns="True"
                   GridLinesVisibility="All" HeadersVisibility="All" RowHeight="34"
-                  SelectionChanged="OnVideoSelectionChanged" />ListBox>
+                  SelectionChanged="OnVideoSelectionChanged" />
       </Border>
       <Border Grid.Row="2" Margin="18,0,18,18" Padding="12" Background="#202630" CornerRadius="6">
         <StackPanel Spacing="4">
