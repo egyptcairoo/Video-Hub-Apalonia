@@ -3,7 +3,7 @@ using VideoHub.Core.Media;
 
 namespace VideoHub.Backend.Library;
 
-public sealed class LibraryScanner(SqliteLibraryStore store, FfprobeService probe, FfmpegAssetService assets)
+public sealed class LibraryScanner(SqliteLibraryStore store, FfprobeService probe, FfmpegAssetService assets, FfmpegFingerprintService fingerprints)
 {
     private static readonly HashSet<string> Extensions = new(StringComparer.OrdinalIgnoreCase)
     { ".mp4",".mkv",".mov",".avi",".wmv",".webm",".m4v",".mpg",".mpeg",".ts",".m2ts",".flv",".3gp",".ogv" };
@@ -74,6 +74,7 @@ public sealed class LibraryScanner(SqliteLibraryStore store, FfprobeService prob
                         if (profile.MinimumDurationSeconds.HasValue && (record.DurationSeconds ?? 0) < profile.MinimumDurationSeconds.Value) { skipped++; continue; }
                         if (profile.MaximumDurationSeconds.HasValue && (record.DurationSeconds ?? double.MaxValue) > profile.MaximumDurationSeconds.Value) { skipped++; continue; }
                         record=await assets.GenerateAsync(record,profile,linked.Token);
+                        record=await fingerprints.GenerateAsync(record,profile,linked.Token);
                         await store.UpsertAsync(record with { ContentFingerprint=fullFingerprint },quick,linked.Token); indexed++;
                     }
                     catch(OperationCanceledException) { throw; }

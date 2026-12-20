@@ -20,6 +20,7 @@ public sealed record VideoRecord
     public int? AudioSampleRate { get; set; }
     public string? ContainerFormat { get; set; }
     public string? ContentFingerprint { get; set; }
+    public string? VisualFingerprintJson { get; set; }
     public string? MetadataJson { get; set; }
     public string? LegacyDataJson { get; set; }
     public string? ThumbnailPath { get; set; }

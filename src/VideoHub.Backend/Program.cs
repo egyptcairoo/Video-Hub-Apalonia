@@ -8,6 +8,7 @@ builder.Services.AddSingleton(options);
 builder.Services.AddSingleton<SqliteLibraryStore>();
 builder.Services.AddSingleton<FfprobeService>();
 builder.Services.AddSingleton<FfmpegAssetService>();
+builder.Services.AddSingleton<FfmpegFingerprintService>();
 builder.Services.AddSingleton<LibraryScanner>();
 builder.Services.AddSingleton<VhaImporter>();
 
