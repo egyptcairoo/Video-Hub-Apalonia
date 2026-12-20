@@ -72,7 +72,7 @@ public sealed class FfmpegAssetService(LibraryOptions options)
 
     private async Task RunAsync(IEnumerable<string> arguments,CancellationToken ct)
     {
-        var start=new ProcessStartInfo(options.FfmpegPath) { UseShellExecute=false,RedirectStandardError=true,RedirectStandardOutput=true,CreateNoWindow=true };
+        var start=new ProcessStartInfo(options.FfmpegPath) { UseShellExecute=false,RedirectStandardError=true,CreateNoWindow=true };
         foreach(var argument in arguments) start.ArgumentList.Add(argument);
         using var process=Process.Start(start) ?? throw new InvalidOperationException("Could not start FFmpeg.");
         var stderr=process.StandardError.ReadToEndAsync(ct);
