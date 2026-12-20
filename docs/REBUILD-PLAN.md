@@ -25,9 +25,9 @@ The Angular/Electron application remains the behavioral reference. Avalonia is a
 - [x] Initial SQLite schema and registered-folder persistence (schema evolution and .vha/.vha2 import remain).
 - [x] Initial FFprobe metadata extraction and explicit folder scan endpoint (queues and granular extraction profiles remain).
 - [ ] Thumbnails, storyboards, preview clips and fingerprint sampling.
-- [ ] Duplicate groups, library-entry consolidation and safe cleanup.
+- [x] Initial duplicate review: repeated library listings, exact SHA-256 groups and quick-signature candidates (safe cleanup remains).
 - [x] Quick-signature relocation reuse and basic library health counters (offline-drive reconciliation remains).
-- [ ] Configurable metadata columns, saved layouts, search and collections.
+- [x] Configurable metadata columns and saved layouts; advanced search and smart collections remain.
 - [ ] Multi-display behavior and cross-platform packaging.
 - [x] GitHub Actions build workflow added; build execution and automated tests still need verification.
 

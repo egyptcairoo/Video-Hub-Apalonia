@@ -27,6 +27,10 @@ The SQLite database defaults to the current user's application-data directory un
 - SQLite persistence for registered roots and indexed media.
 - Explicit, recursive folder scans for common video extensions.
 - VHA2 JSON import, including v2 `inputDir` upgrade and v3 `inputDirs` roots; raw hub and per-video legacy fields are retained in SQLite.
+- Saved metadata-column layouts with selectable, reorderable, resizable, hideable fields.
+- Duplicate review separating repeated library listings, byte-identical SHA-256 groups, and unverified quick-signature candidates.
+- Basic library health counts for offline registered roots and missing files.
+- Global and per-folder extraction profile editor with extension, duration and directory filters.
 - FFprobe extraction of container, video, and audio stream metadata.
 - Quick file signatures used to recognize likely moves/renames and retain existing metadata and asset references.
 - Duplicate-candidate endpoint. Candidate groups are not deletion recommendations; verify with full content fingerprints before cleanup.
@@ -34,4 +38,4 @@ The SQLite database defaults to the current user's application-data directory un
 
 ## Not yet implemented
 
-The rest of the requested rebuild is staged for subsequent milestones: complete .vha/.vha2 import, thumbnail/storyboard/preview generation, configurable extraction profiles and fingerprint sampling, full duplicate verification and safe cleanup, offline-drive reconciliation, saved column layouts, advanced search, multi-display support, and packaging.
+Still in progress: FFmpeg thumbnail/storyboard/preview generation, perceptual fingerprint sampling and duration-specific sample rules, safe duplicate cleanup/quarantine, richer drive/offline reconciliation, advanced search and smart collections, multi-display support, tests and cross-platform packaging. The current profile editor persists the requested settings; not every extraction toggle is wired to a media-generation job yet.
