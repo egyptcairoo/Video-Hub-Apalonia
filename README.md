@@ -22,7 +22,7 @@ Start the desktop app in another terminal:
 dotnet run --project src/VideoHub.Desktop/VideoHub.Desktop.csproj
 ```
 
-The desktop connects to the backend at `http://127.0.0.1:5080`. Add only the folders you want indexed. The service does not scan all drives automatically.
+The desktop connects to the backend at `http://127.0.0.1:5080`. To import an existing VHA2 JSON file, POST its raw bytes to `/api/import/vha` with `Content-Type: application/json`. Add only the folders you want indexed. The service does not scan all drives automatically.
 
 The SQLite database defaults to the current user's application-data directory under `VideoHub/library.db`. Override `VideoHub:DatabasePath`, `VideoHub:FfprobePath`, and `VideoHub:FfmpegPath` with normal ASP.NET Core configuration (for example environment variables).
 
@@ -30,6 +30,7 @@ The SQLite database defaults to the current user's application-data directory un
 
 - SQLite persistence for registered roots and indexed media.
 - Explicit, recursive folder scans for common video extensions.
+- VHA2 JSON import, including v2 `inputDir` upgrade and v3 `inputDirs` roots; raw hub and per-video legacy fields are retained in SQLite.
 - FFprobe extraction of container, video, and audio stream metadata.
 - Quick file signatures used to recognize likely moves/renames and retain existing metadata and asset references.
 - Duplicate-candidate endpoint. Candidate groups are not deletion recommendations; verify with full content fingerprints before cleanup.

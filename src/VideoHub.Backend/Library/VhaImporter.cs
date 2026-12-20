@@ -14,6 +14,7 @@ public sealed class VhaImporter(SqliteLibraryStore store)
         var root = document.RootElement;
         var version = GetInt(root,"version") ?? 2;
         var hubName = GetString(root,"hubName") ?? "Imported Video Hub";
+        await store.SaveLegacyImportAsync(hubName,version,root.GetRawText(),ct);
         var roots = new Dictionary<int,string>();
         if (root.TryGetProperty("inputDirs",out var inputDirs) && inputDirs.ValueKind==JsonValueKind.Object)
         {
