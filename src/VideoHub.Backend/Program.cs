@@ -25,6 +25,7 @@ app.MapPost("/api/folders", async (AddFolderRequest request, SqliteLibraryStore 
     return Results.Ok(new { path=Path.GetFullPath(request.Path), added=true });
 });
 app.MapGet("/api/duplicates/candidates", async (SqliteLibraryStore library, CancellationToken ct) => Results.Ok(await library.GetDuplicateCandidatesAsync(ct)));
+app.MapGet("/api/duplicates/exact", async (SqliteLibraryStore library, CancellationToken ct) => Results.Ok(await library.GetExactDuplicatesAsync(ct)));
 app.MapGet("/api/videos", async (SqliteLibraryStore library, CancellationToken ct) =>
     Results.Ok(await library.ListVideosAsync(ct)));
 app.MapPost("/api/scan", async (ScanRequest request, LibraryScanner scanner, CancellationToken ct) =>

@@ -38,13 +38,16 @@ public sealed class LibraryScanner(SqliteLibraryStore store, FfprobeService prob
                         if(existing is not null && existing.FileSizeBytes==fi.Length && existing.ModifiedAt==fi.LastWriteTimeUtc)
                         { skipped++; continue; }
                         var moved=await store.FindRelocatedAsync(quick,linked.Token);
-                        if(moved is not null && moved.FileSizeBytes==fi.Length)
+                        var fullFingerprint = await FullFingerprintAsync(path,linked.Token);
+                        if(moved is not null && moved.FileSizeBytes==fi.Length &&
+                           !string.IsNullOrWhiteSpace(moved.ContentFingerprint) &&
+                           string.Equals(moved.ContentFingerprint,fullFingerprint,StringComparison.OrdinalIgnoreCase))
                         {
                             var reused=moved with { FullPath=Path.GetFullPath(path), FileName=fi.Name, DirectoryPath=fi.DirectoryName, FileSizeBytes=fi.Length, ModifiedAt=fi.LastWriteTimeUtc, IndexedAt=DateTimeOffset.UtcNow };
                             await store.RelocateAsync(reused,quick,linked.Token); indexed++; continue;
                         }
                         var record=await probe.ReadAsync(path,linked.Token);
-                        await store.UpsertAsync(record,quick,linked.Token); indexed++;
+                        await store.UpsertAsync(record with { ContentFingerprint=fullFingerprint },quick,linked.Token); indexed++;
                     }
                     catch(OperationCanceledException) { throw; }
                     catch { failed++; }
@@ -59,6 +62,13 @@ public sealed class LibraryScanner(SqliteLibraryStore store, FfprobeService prob
     }
 
     public void Cancel() => _active?.Cancel();
+
+    private static async Task<string> FullFingerprintAsync(string path,CancellationToken ct)
+    {
+        await using var stream = new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete,1024*1024,FileOptions.Asynchronous|FileOptions.SequentialScan);
+        using var sha = SHA256.Create();
+        return Convert.ToHexString(await sha.ComputeHashAsync(stream,ct));
+    }
 
     private static async Task<string> QuickFingerprintAsync(string path,CancellationToken ct)
     {

@@ -84,7 +84,7 @@ public sealed class SqliteLibraryStore
     {
         await using var db = await OpenAsync(ct);
         var cmd = db.CreateCommand();
-        cmd.CommandText = "SELECT id, full_path, file_name, directory_path, file_size_bytes, modified_utc, quick_fingerprint, metadata_json, thumbnail_path, storyboard_path, preview_clip_path FROM videos WHERE full_path=$path COLLATE NOCASE";
+        cmd.CommandText = "SELECT id, full_path, file_name, directory_path, file_size_bytes, modified_utc, content_fingerprint, metadata_json, thumbnail_path, storyboard_path, preview_clip_path FROM videos WHERE full_path=$path COLLATE NOCASE";
         cmd.Parameters.AddWithValue("$path", Path.GetFullPath(path));
         await using var r = await cmd.ExecuteReaderAsync(ct);
         if (!await r.ReadAsync(ct)) return null;
@@ -100,7 +100,7 @@ public sealed class SqliteLibraryStore
     {
         await using var db = await OpenAsync(ct);
         var cmd = db.CreateCommand();
-        cmd.CommandText = "SELECT id,full_path,file_name,directory_path,file_size_bytes,modified_utc,metadata_json,thumbnail_path,storyboard_path,preview_clip_path FROM videos WHERE quick_fingerprint=$fp LIMIT 1";
+        cmd.CommandText = "SELECT id,full_path,file_name,directory_path,file_size_bytes,modified_utc,content_fingerprint,metadata_json,thumbnail_path,storyboard_path,preview_clip_path FROM videos WHERE quick_fingerprint=$fp LIMIT 1";
         cmd.Parameters.AddWithValue("$fp", quickFingerprint);
         await using var r = await cmd.ExecuteReaderAsync(ct);
         if (!await r.ReadAsync(ct)) return null;
@@ -124,6 +124,18 @@ public sealed class SqliteLibraryStore
         cmd.Parameters.AddWithValue("$quick",quickFingerprint); cmd.Parameters.AddWithValue("$indexed",DateTimeOffset.UtcNow.ToString("O"));
         cmd.Parameters.AddWithValue("$id",v.Id.ToString());
         await cmd.ExecuteNonQueryAsync(ct);
+    }
+
+    public async Task<object> GetExactDuplicatesAsync(CancellationToken ct)
+    {
+        var groups = new List<object>();
+        await using var db = await OpenAsync(ct);
+        var cmd = db.CreateCommand();
+        cmd.CommandText = "SELECT content_fingerprint,COUNT(*),GROUP_CONCAT(full_path,char(10)) FROM videos WHERE content_fingerprint IS NOT NULL GROUP BY content_fingerprint HAVING COUNT(*)>1 ORDER BY COUNT(*) DESC";
+        await using var r = await cmd.ExecuteReaderAsync(ct);
+        while(await r.ReadAsync(ct))
+            groups.Add(new { sha256=r.GetString(0), count=r.GetInt32(1), paths=r.GetString(2).Split((char)10), relation="byte-identical" });
+        return groups;
     }
 
     public async Task<object> GetDuplicateCandidatesAsync(CancellationToken ct)
