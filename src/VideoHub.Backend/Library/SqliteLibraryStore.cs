@@ -107,8 +107,9 @@ public sealed class SqliteLibraryStore
         return new VideoRecord { Id = Guid.Parse(r.GetString(0)), FullPath = r.GetString(1), FileName = r.GetString(2),
             DirectoryPath = r.IsDBNull(3) ? null : r.GetString(3), FileSizeBytes = r.GetInt64(4),
             ModifiedAt = r.IsDBNull(5) ? null : DateTimeOffset.Parse(r.GetString(5)),
-            MetadataJson = r.IsDBNull(6) ? null : r.GetString(6), ThumbnailPath = r.IsDBNull(7) ? null : r.GetString(7),
-            StoryboardPath = r.IsDBNull(8) ? null : r.GetString(8), PreviewClipPath = r.IsDBNull(9) ? null : r.GetString(9),
+            ContentFingerprint = r.IsDBNull(6) ? null : r.GetString(6), MetadataJson = r.IsDBNull(7) ? null : r.GetString(7),
+            ThumbnailPath = r.IsDBNull(8) ? null : r.GetString(8), StoryboardPath = r.IsDBNull(9) ? null : r.GetString(9),
+            PreviewClipPath = r.IsDBNull(10) ? null : r.GetString(10),
             IndexedAt = DateTimeOffset.UtcNow };
     }
 
