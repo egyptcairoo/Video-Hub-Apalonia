@@ -36,6 +36,8 @@ public static class LibraryColumnCatalog
         new() { Key="DirectoryPath", Header="Folder", Width=220, DisplayIndex=13 },
         new() { Key="CreatedAt", Header="Created", Width=160, DisplayIndex=14 },
         new() { Key="ModifiedAt", Header="Modified", Width=160, DisplayIndex=15 },
-        new() { Key="ContentFingerprint", Header="Fingerprint", Width=220, DisplayIndex=16 }
+        new() { Key="ContentFingerprint", Header="SHA-256", Width=220, DisplayIndex=16 },
+        new() { Key="VisualFingerprintJson", Header="Visual fingerprints", Width=260, DisplayIndex=17 },
+        new() { Key="MetadataJson", Header="Raw FFprobe JSON", Width=320, DisplayIndex=18 }
     ];
 }

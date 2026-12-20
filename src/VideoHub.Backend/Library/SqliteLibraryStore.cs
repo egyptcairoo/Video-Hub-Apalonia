@@ -331,7 +331,7 @@ public sealed class SqliteLibraryStore
     {
         var list = new List<VideoRecord>();
         await using var db = await OpenAsync(ct);
-        var cmd = db.CreateCommand(); cmd.CommandText = "SELECT id,full_path,file_name,directory_path,file_size_bytes,duration_seconds,width,height,frame_rate,bit_rate,video_codec,audio_codec,audio_channels,audio_sample_rate,container_format,metadata_json,thumbnail_path,storyboard_path,preview_clip_path,indexed_utc FROM videos ORDER BY file_name COLLATE NOCASE";
+        var cmd = db.CreateCommand(); cmd.CommandText = "SELECT id,full_path,file_name,directory_path,file_size_bytes,duration_seconds,width,height,frame_rate,bit_rate,video_codec,audio_codec,audio_channels,audio_sample_rate,container_format,metadata_json,thumbnail_path,storyboard_path,preview_clip_path,indexed_utc,content_fingerprint,visual_fingerprint_json FROM videos ORDER BY file_name COLLATE NOCASE";
         await using var r = await cmd.ExecuteReaderAsync(ct);
         while (await r.ReadAsync(ct))
         {
@@ -339,7 +339,7 @@ public sealed class SqliteLibraryStore
             long? L(int i) => r.IsDBNull(i) ? null : r.GetInt64(i);
             int? I(int i) => r.IsDBNull(i) ? null : r.GetInt32(i);
             double? D(int i) => r.IsDBNull(i) ? null : r.GetDouble(i);
-            list.Add(new VideoRecord { Id=Guid.Parse(r.GetString(0)), FullPath=r.GetString(1), FileName=r.GetString(2), DirectoryPath=S(3), FileSizeBytes=r.GetInt64(4), DurationSeconds=D(5), Width=I(6), Height=I(7), FrameRate=D(8), BitRate=L(9), VideoCodec=S(10), AudioCodec=S(11), AudioChannels=I(12), AudioSampleRate=I(13), ContainerFormat=S(14), MetadataJson=S(15), ThumbnailPath=S(16), StoryboardPath=S(17), PreviewClipPath=S(18), IndexedAt=DateTimeOffset.Parse(r.GetString(19)) });
+            list.Add(new VideoRecord { Id=Guid.Parse(r.GetString(0)), FullPath=r.GetString(1), FileName=r.GetString(2), DirectoryPath=S(3), FileSizeBytes=r.GetInt64(4), DurationSeconds=D(5), Width=I(6), Height=I(7), FrameRate=D(8), BitRate=L(9), VideoCodec=S(10), AudioCodec=S(11), AudioChannels=I(12), AudioSampleRate=I(13), ContainerFormat=S(14), MetadataJson=S(15), ThumbnailPath=S(16), StoryboardPath=S(17), PreviewClipPath=S(18), IndexedAt=DateTimeOffset.Parse(r.GetString(19)), ContentFingerprint=S(20), VisualFingerprintJson=S(21) });
         }
         return list;
     }

@@ -293,6 +293,8 @@ public sealed partial class MainWindow : Window
         public int? AudioSampleRate { get; set; }
         public string? ContainerFormat { get; set; }
         public string? ContentFingerprint { get; set; }
+        public string? VisualFingerprintJson { get; set; }
+        public string? MetadataJson { get; set; }
         public DateTimeOffset? CreatedAt { get; set; }
         public DateTimeOffset? ModifiedAt { get; set; }
         public double? DurationSeconds { get; set; }
