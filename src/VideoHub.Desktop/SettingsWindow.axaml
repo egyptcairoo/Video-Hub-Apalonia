@@ -5,7 +5,7 @@
     <StackPanel Spacing="6">
       <TextBlock Text="Scan and extraction settings" FontSize="22" FontWeight="SemiBold" />
       <TextBlock Text="Leave folder path empty for global defaults. Enter a registered folder to save a folder-specific override." TextWrapping="Wrap" />
-      <TextBox x:Name="FolderPath" Watermark="Optional folder override path" />
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6"><TextBox x:Name="FolderPath" Watermark="Optional folder override path" /><Button Grid.Column="1" Content="Load folder profile" Click="OnLoadFolderClick" /></Grid>
     </StackPanel>
     <ScrollViewer Grid.Row="1">
       <StackPanel Spacing="10">
@@ -47,7 +47,7 @@
           <StackPanel Grid.Column="1"><TextBlock Text="Maximum duration (sec)" /><TextBox x:Name="MaximumDurationSeconds" /></StackPanel>
         </Grid>
         <TextBlock Text="Skip directories (one full path per line)" /><TextBox x:Name="SkipDirectories" AcceptsReturn="True" Height="90" />
-        <TextBlock Text="Duration rules: default profile uses 4 samples for 15–20 minute videos and 30 samples for videos longer than 2 hours. Editing custom duration rules will be added in the advanced editor." FontSize="12" TextWrapping="Wrap" />
+        <TextBlock Text="Duration-specific fingerprint rules (min seconds, max seconds, samples; leave max blank for no upper bound)" /><TextBox x:Name="DurationRules" AcceptsReturn="True" Height="84" TextWrapping="Wrap" />
         <TextBlock x:Name="StatusText" Foreground="#B45309" TextWrapping="Wrap" />
       </StackPanel>
     </ScrollViewer>
