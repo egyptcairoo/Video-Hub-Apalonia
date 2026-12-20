@@ -32,6 +32,7 @@ public sealed record ExtractionProfile
     public double? MinimumDurationSeconds { get; init; }
     public double? MaximumDurationSeconds { get; init; }
     public string[] SkipDirectories { get; init; } = [];
+    public List<ExtensionScanRule> ExtensionRules { get; init; } = [];
 
     public int MaxParallelWorkers { get; init; } = 2;
     public int CpuLimitPercent { get; init; } = 75;
@@ -43,4 +44,13 @@ public sealed record DurationFingerprintRule
     public double MinimumDurationSeconds { get; init; }
     public double? MaximumDurationSeconds { get; init; }
     public int Samples { get; init; }
+}
+
+public sealed record ExtensionScanRule
+{
+    public string[] Extensions { get; init; } = [];
+    public double? MinimumDurationSeconds { get; init; }
+    public double? MaximumDurationSeconds { get; init; }
+    public double? MinimumFrameRate { get; init; }
+    public double? MaximumFrameRate { get; init; }
 }

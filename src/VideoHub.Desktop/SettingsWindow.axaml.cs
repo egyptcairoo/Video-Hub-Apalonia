@@ -44,6 +44,7 @@ public sealed partial class SettingsWindow : Window
         MinimumDurationSeconds.Text=p.MinimumDurationSeconds?.ToString(CultureInfo.InvariantCulture) ?? "";
         MaximumDurationSeconds.Text=p.MaximumDurationSeconds?.ToString(CultureInfo.InvariantCulture) ?? "";
         SkipDirectories.Text=string.Join(Environment.NewLine,p.SkipDirectories);
+        ExtensionRules.Text=string.Join(Environment.NewLine,p.ExtensionRules.Select(r=>string.Join("|",string.Join(",",r.Extensions),r.MinimumDurationSeconds?.ToString(CultureInfo.InvariantCulture) ?? "",r.MaximumDurationSeconds?.ToString(CultureInfo.InvariantCulture) ?? "",r.MinimumFrameRate?.ToString(CultureInfo.InvariantCulture) ?? "",r.MaximumFrameRate?.ToString(CultureInfo.InvariantCulture) ?? "")));
         DurationRules.Text=string.Join(Environment.NewLine,p.DurationFingerprintRules.Select(r => r.MinimumDurationSeconds.ToString(CultureInfo.InvariantCulture)+","+ (r.MaximumDurationSeconds?.ToString(CultureInfo.InvariantCulture) ?? "") + "," + r.Samples));
     }
 
@@ -63,6 +64,7 @@ public sealed partial class SettingsWindow : Window
             IncludeExtensions=Split(IncludeExtensions.Text,","), ExcludeExtensions=Split(ExcludeExtensions.Text,","),
             MinimumDurationSeconds=NullableDouble(MinimumDurationSeconds.Text), MaximumDurationSeconds=NullableDouble(MaximumDurationSeconds.Text),
             SkipDirectories=Split(SkipDirectories.Text,Environment.NewLine),
+            ExtensionRules=ParseExtensionRules(ExtensionRules.Text),
             DurationFingerprintRules=ParseRules(DurationRules.Text,_profile.DurationFingerprintRules)
         };
         try {
@@ -73,6 +75,18 @@ public sealed partial class SettingsWindow : Window
     private void OnCancelClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => Close();
     private static int Num(string? s,int fallback) => int.TryParse(s,out var n) ? Math.Clamp(n,1,100000) : fallback;
     private static double? NullableDouble(string? s) => double.TryParse(s,NumberStyles.Any,CultureInfo.InvariantCulture,out var n) ? Math.Max(0,n) : null;
+    private static List<ExtensionScanRule> ParseExtensionRules(string? text)
+    {
+        var rules=new List<ExtensionScanRule>();
+        foreach(var line in (text??"").Split(Environment.NewLine,StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries))
+        {
+            var parts=line.Split('|');
+            if(parts.Length<5) continue;
+            double? Parse(string value) => double.TryParse(value,NumberStyles.Any,CultureInfo.InvariantCulture,out var n)?Math.Max(0,n):null;
+            rules.Add(new ExtensionScanRule { Extensions=Split(parts[0],","),MinimumDurationSeconds=Parse(parts[1]),MaximumDurationSeconds=Parse(parts[2]),MinimumFrameRate=Parse(parts[3]),MaximumFrameRate=Parse(parts[4]) });
+        }
+        return rules;
+    }
     private static List<DurationFingerprintRule> ParseRules(string? text,List<DurationFingerprintRule> fallback)
     {
         var result=new List<DurationFingerprintRule>();

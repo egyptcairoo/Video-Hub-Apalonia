@@ -43,6 +43,7 @@ public sealed class LibraryScanner(SqliteLibraryStore store, FfprobeService prob
                         skipped++;
                         continue;
                     }
+                    var extensionRule=profile.ExtensionRules.FirstOrDefault(rule=>rule.Extensions.Any(value=>NormalizeExtension(value).Equals(extension,StringComparison.OrdinalIgnoreCase)));
                     discovered++; current=path; _status=new("scanning",discovered,indexed,skipped,failed,current);
                     try
                     {
@@ -63,7 +64,7 @@ public sealed class LibraryScanner(SqliteLibraryStore store, FfprobeService prob
                             var reused=moved with { FullPath=Path.GetFullPath(path), FileName=fi.Name, DirectoryPath=fi.DirectoryName, FileSizeBytes=fi.Length, ModifiedAt=fi.LastWriteTimeUtc, IndexedAt=DateTimeOffset.UtcNow };
                             await store.RelocateAsync(reused,quick,linked.Token); indexed++; continue;
                         }
-                        var mustProbe = profile.MetadataEnabled || profile.ThumbnailsEnabled || profile.StoryboardsEnabled || profile.PreviewClipsEnabled || profile.FingerprintsEnabled || profile.MinimumDurationSeconds.HasValue || profile.MaximumDurationSeconds.HasValue;
+                        var mustProbe = profile.MetadataEnabled || profile.ThumbnailsEnabled || profile.StoryboardsEnabled || profile.PreviewClipsEnabled || profile.FingerprintsEnabled || profile.MinimumDurationSeconds.HasValue || profile.MaximumDurationSeconds.HasValue || extensionRule is not null;
                         VideoRecord record;
                         if (mustProbe)
                         {
@@ -73,6 +74,10 @@ public sealed class LibraryScanner(SqliteLibraryStore store, FfprobeService prob
                         else record = new VideoRecord { Id=Guid.NewGuid(), FullPath=fullPath, FileName=fi.Name, DirectoryPath=fi.DirectoryName, FileSizeBytes=fi.Length, CreatedAt=fi.CreationTimeUtc, ModifiedAt=fi.LastWriteTimeUtc, IndexedAt=DateTimeOffset.UtcNow };
                         if (profile.MinimumDurationSeconds.HasValue && (record.DurationSeconds ?? 0) < profile.MinimumDurationSeconds.Value) { skipped++; continue; }
                         if (profile.MaximumDurationSeconds.HasValue && (record.DurationSeconds ?? double.MaxValue) > profile.MaximumDurationSeconds.Value) { skipped++; continue; }
+                        if (extensionRule?.MinimumDurationSeconds is double extMin && (record.DurationSeconds ?? 0)<extMin) { skipped++; continue; }
+                        if (extensionRule?.MaximumDurationSeconds is double extMax && (record.DurationSeconds ?? double.MaxValue)>extMax) { skipped++; continue; }
+                        if (extensionRule?.MinimumFrameRate is double fpsMin && (record.FrameRate ?? 0)<fpsMin) { skipped++; continue; }
+                        if (extensionRule?.MaximumFrameRate is double fpsMax && (record.FrameRate ?? double.MaxValue)>fpsMax) { skipped++; continue; }
                         record=await assets.GenerateAsync(record,profile,linked.Token);
                         record=await fingerprints.GenerateAsync(record,profile,linked.Token);
                         await store.UpsertAsync(record with { ContentFingerprint=fullFingerprint },quick,linked.Token); indexed++;

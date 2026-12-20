@@ -46,6 +46,7 @@
           <StackPanel><TextBlock Text="Minimum duration (sec)" /><TextBox x:Name="MinimumDurationSeconds" /></StackPanel>
           <StackPanel Grid.Column="1"><TextBlock Text="Maximum duration (sec)" /><TextBox x:Name="MaximumDurationSeconds" /></StackPanel>
         </Grid>
+        <TextBlock Text="Per-extension rules: extensions|minDuration|maxDuration|minFPS|maxFPS (one rule per line; extensions comma-separated)" /><TextBox x:Name="ExtensionRules" AcceptsReturn="True" Height="84" TextWrapping="Wrap" />
         <TextBlock Text="Skip directories (one full path per line)" /><TextBox x:Name="SkipDirectories" AcceptsReturn="True" Height="90" />
         <TextBlock Text="Duration-specific fingerprint rules (min seconds, max seconds, samples; leave max blank for no upper bound)" /><TextBox x:Name="DurationRules" AcceptsReturn="True" Height="84" TextWrapping="Wrap" />
         <TextBlock x:Name="StatusText" Foreground="#B45309" TextWrapping="Wrap" />
