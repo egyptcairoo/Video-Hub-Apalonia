@@ -229,11 +229,19 @@ public sealed class SqliteLibraryStore
     {
         var json=System.Text.Json.JsonSerializer.Serialize(layout.Columns);
         await using var db=await OpenAsync(ct);
-        var cmd=db.CreateCommand();
+        await using var transaction=await db.BeginTransactionAsync(ct);
+        if(layout.IsDefault)
+        {
+            var clear=db.CreateCommand(); clear.Transaction=transaction;
+            clear.CommandText="UPDATE column_layouts SET is_default=0";
+            await clear.ExecuteNonQueryAsync(ct);
+        }
+        var cmd=db.CreateCommand(); cmd.Transaction=transaction;
         cmd.CommandText="INSERT INTO column_layouts(name,columns_json,is_default,updated_utc) VALUES($name,$columns,$default,$now) ON CONFLICT(name) DO UPDATE SET columns_json=excluded.columns_json,is_default=excluded.is_default,updated_utc=excluded.updated_utc";
         cmd.Parameters.AddWithValue("$name",layout.Name); cmd.Parameters.AddWithValue("$columns",json);
         cmd.Parameters.AddWithValue("$default",layout.IsDefault?1:0); cmd.Parameters.AddWithValue("$now",DateTimeOffset.UtcNow.ToString("O"));
         await cmd.ExecuteNonQueryAsync(ct);
+        await transaction.CommitAsync(ct);
     }
 
     public async Task DeleteColumnLayoutAsync(string name,CancellationToken ct)
