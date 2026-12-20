@@ -181,8 +181,11 @@ public sealed class SqliteLibraryStore
         cmd.CommandText = "SELECT settings_json FROM extraction_profiles WHERE scope=$scope AND scope_path=$path";
         cmd.Parameters.AddWithValue("$scope",scope); cmd.Parameters.AddWithValue("$path",scopePath);
         var json = await cmd.ExecuteScalarAsync(ct) as string;
-        return json is null ? new VideoHub.Core.Scanning.ExtractionProfile() :
-            System.Text.Json.JsonSerializer.Deserialize<VideoHub.Core.Scanning.ExtractionProfile>(json) ?? new();
+        if (json is not null)
+            return System.Text.Json.JsonSerializer.Deserialize<VideoHub.Core.Scanning.ExtractionProfile>(json) ?? new();
+        if (scope == "folder")
+            return await GetProfileAsync("global","",ct);
+        return new VideoHub.Core.Scanning.ExtractionProfile();
     }
 
     public async Task SaveProfileAsync(string scope, string scopePath, VideoHub.Core.Scanning.ExtractionProfile profile, CancellationToken ct)

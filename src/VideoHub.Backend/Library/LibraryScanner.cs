@@ -24,11 +24,18 @@ public sealed class LibraryScanner(SqliteLibraryStore store, FfprobeService prob
             foreach (var (root,recursive) in folders)
             {
                 if (!Directory.Exists(root)) { skipped++; continue; }
+                var profile = await store.GetProfileAsync("folder",root,linked.Token);
+                var include = profile.IncludeExtensions.Select(NormalizeExtension).Where(x => x.Length > 0).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                var exclude = profile.ExcludeExtensions.Select(NormalizeExtension).Where(x => x.Length > 0).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                var skippedDirectories = profile.SkipDirectories.Select(Path.GetFullPath).ToArray();
                 var enumeration = new EnumerationOptions { RecurseSubdirectories=recursive, IgnoreInaccessible=true, ReturnSpecialDirectories=false, AttributesToSkip=FileAttributes.ReparsePoint };
                 foreach (var path in Directory.EnumerateFiles(root,"*",enumeration))
                 {
                     linked.Token.ThrowIfCancellationRequested();
-                    if (!Extensions.Contains(Path.GetExtension(path))) continue;
+                    var extension = Path.GetExtension(path);
+                    if (!Extensions.Contains(extension) || (include.Count > 0 && !include.Contains(extension)) || exclude.Contains(extension)) continue;
+                    var fullPath = Path.GetFullPath(path);
+                    if (skippedDirectories.Any(dir => fullPath.StartsWith(dir.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase))) continue;
                     discovered++; current=path; _status=new("scanning",discovered,indexed,skipped,failed,current);
                     try
                     {
@@ -37,8 +44,9 @@ public sealed class LibraryScanner(SqliteLibraryStore store, FfprobeService prob
                         var existing=await store.FindByPathAsync(path,linked.Token);
                         if(existing is not null && existing.FileSizeBytes==fi.Length && existing.ModifiedAt==fi.LastWriteTimeUtc)
                         { skipped++; continue; }
-                        var moved=await store.FindRelocatedAsync(quick,linked.Token);
-                        var fullFingerprint = await FullFingerprintAsync(path,linked.Token);
+                        var needsFingerprint = profile.FingerprintsEnabled || profile.DuplicateDetectionEnabled;
+                        var fullFingerprint = needsFingerprint ? await FullFingerprintAsync(path,linked.Token) : null;
+                        var moved = needsFingerprint ? await store.FindRelocatedAsync(quick,linked.Token) : null;
                         if(moved is not null && moved.FileSizeBytes==fi.Length &&
                            !string.IsNullOrWhiteSpace(moved.ContentFingerprint) &&
                            string.Equals(moved.ContentFingerprint,fullFingerprint,StringComparison.OrdinalIgnoreCase))
@@ -46,7 +54,12 @@ public sealed class LibraryScanner(SqliteLibraryStore store, FfprobeService prob
                             var reused=moved with { FullPath=Path.GetFullPath(path), FileName=fi.Name, DirectoryPath=fi.DirectoryName, FileSizeBytes=fi.Length, ModifiedAt=fi.LastWriteTimeUtc, IndexedAt=DateTimeOffset.UtcNow };
                             await store.RelocateAsync(reused,quick,linked.Token); indexed++; continue;
                         }
-                        var record=await probe.ReadAsync(path,linked.Token);
+                        var mustProbe = profile.MetadataEnabled || profile.MinimumDurationSeconds.HasValue || profile.MaximumDurationSeconds.HasValue;
+                        VideoRecord record;
+                        if (mustProbe) record = await probe.ReadAsync(path,linked.Token);
+                        else record = new VideoRecord { Id=Guid.NewGuid(), FullPath=fullPath, FileName=fi.Name, DirectoryPath=fi.DirectoryName, FileSizeBytes=fi.Length, CreatedAt=fi.CreationTimeUtc, ModifiedAt=fi.LastWriteTimeUtc, IndexedAt=DateTimeOffset.UtcNow };
+                        if (profile.MinimumDurationSeconds.HasValue && (record.DurationSeconds ?? 0) < profile.MinimumDurationSeconds.Value) { skipped++; continue; }
+                        if (profile.MaximumDurationSeconds.HasValue && (record.DurationSeconds ?? double.MaxValue) > profile.MaximumDurationSeconds.Value) { skipped++; continue; }
                         await store.UpsertAsync(record with { ContentFingerprint=fullFingerprint },quick,linked.Token); indexed++;
                     }
                     catch(OperationCanceledException) { throw; }
@@ -62,6 +75,8 @@ public sealed class LibraryScanner(SqliteLibraryStore store, FfprobeService prob
     }
 
     public void Cancel() => _active?.Cancel();
+
+    private static string NormalizeExtension(string value) => value.StartsWith('.') ? value : "." + value.Trim();
 
     private static async Task<string> FullFingerprintAsync(string path,CancellationToken ct)
     {
