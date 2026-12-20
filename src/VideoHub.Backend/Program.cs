@@ -8,6 +8,7 @@ builder.Services.AddSingleton(options);
 builder.Services.AddSingleton<SqliteLibraryStore>();
 builder.Services.AddSingleton<FfprobeService>();
 builder.Services.AddSingleton<LibraryScanner>();
+builder.Services.AddSingleton<VhaImporter>();
 
 var app = builder.Build();
 app.UseExceptionHandler();
@@ -26,6 +27,12 @@ app.MapPost("/api/folders", async (AddFolderRequest request, SqliteLibraryStore 
 });
 app.MapGet("/api/duplicates/candidates", async (SqliteLibraryStore library, CancellationToken ct) => Results.Ok(await library.GetDuplicateCandidatesAsync(ct)));
 app.MapGet("/api/duplicates/exact", async (SqliteLibraryStore library, CancellationToken ct) => Results.Ok(await library.GetExactDuplicatesAsync(ct)));
+app.MapPost("/api/import/vha", async (IFormFile file, VhaImporter importer, CancellationToken ct) =>
+{
+    if (file.Length == 0) return Results.BadRequest(new { error="The selected VHA file is empty." });
+    await using var stream = file.OpenReadStream();
+    return Results.Ok(await importer.ImportAsync(stream,ct));
+});
 app.MapGet("/api/settings/global", async (SqliteLibraryStore library, CancellationToken ct) => Results.Ok(await library.GetProfileAsync("global","",ct)));
 app.MapPut("/api/settings/global", async (VideoHub.Core.Scanning.ExtractionProfile profile, SqliteLibraryStore library, CancellationToken ct) =>
 {

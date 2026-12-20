@@ -38,7 +38,7 @@ public sealed class SqliteLibraryStore
           created_utc TEXT, modified_utc TEXT, duration_seconds REAL, width INTEGER, height INTEGER,
           frame_rate REAL, bit_rate INTEGER, video_codec TEXT, audio_codec TEXT,
           audio_channels INTEGER, audio_sample_rate INTEGER, container_format TEXT,
-          content_fingerprint TEXT, quick_fingerprint TEXT, metadata_json TEXT,
+          content_fingerprint TEXT, quick_fingerprint TEXT, metadata_json TEXT, legacy_data_json TEXT,
           thumbnail_path TEXT, storyboard_path TEXT, preview_clip_path TEXT, indexed_utc TEXT NOT NULL);
         CREATE INDEX IF NOT EXISTS ix_videos_quick_fingerprint ON videos(quick_fingerprint);
         CREATE INDEX IF NOT EXISTS ix_videos_content_fingerprint ON videos(content_fingerprint);
@@ -51,6 +51,17 @@ public sealed class SqliteLibraryStore
           is_default INTEGER NOT NULL DEFAULT 0, updated_utc TEXT NOT NULL);
         """;
         await cmd.ExecuteNonQueryAsync(ct);
+        await EnsureColumnAsync(db, "videos", "legacy_data_json", "TEXT", ct);
+    }
+
+    private static async Task EnsureColumnAsync(SqliteConnection db, string table, string column, string type, CancellationToken ct)
+    {
+        var check = db.CreateCommand(); check.CommandText = $"PRAGMA table_info({table})";
+        await using var reader = await check.ExecuteReaderAsync(ct);
+        var exists = false;
+        while (await reader.ReadAsync(ct)) if (reader.GetString(1).Equals(column,StringComparison.OrdinalIgnoreCase)) exists = true;
+        await reader.CloseAsync();
+        if (!exists) { var alter = db.CreateCommand(); alter.CommandText = $"ALTER TABLE {table} ADD COLUMN {column} {type}"; await alter.ExecuteNonQueryAsync(ct); }
     }
 
     public async Task AddFolderAsync(string path, bool includeSubfolders, CancellationToken ct)
@@ -155,21 +166,21 @@ public sealed class SqliteLibraryStore
         return groups;
     }
 
-    public async Task UpsertAsync(VideoRecord v, string quickFingerprint, CancellationToken ct)
+    public async Task UpsertAsync(VideoRecord v, string? quickFingerprint, CancellationToken ct)
     {
         await using var db = await OpenAsync(ct);
         var cmd = db.CreateCommand();
         cmd.CommandText = """
-        INSERT INTO videos(id,full_path,file_name,directory_path,file_size_bytes,created_utc,modified_utc,duration_seconds,width,height,frame_rate,bit_rate,video_codec,audio_codec,audio_channels,audio_sample_rate,container_format,content_fingerprint,quick_fingerprint,metadata_json,thumbnail_path,storyboard_path,preview_clip_path,indexed_utc)
-        VALUES($id,$path,$name,$dir,$size,$created,$modified,$duration,$width,$height,$fps,$bitrate,$vcodec,$acodec,$channels,$sample,$format,$fingerprint,$quick,$json,$thumb,$story,$clip,$indexed)
-        ON CONFLICT(full_path) DO UPDATE SET file_name=excluded.file_name,directory_path=excluded.directory_path,file_size_bytes=excluded.file_size_bytes,created_utc=excluded.created_utc,modified_utc=excluded.modified_utc,duration_seconds=excluded.duration_seconds,width=excluded.width,height=excluded.height,frame_rate=excluded.frame_rate,bit_rate=excluded.bit_rate,video_codec=excluded.video_codec,audio_codec=excluded.audio_codec,audio_channels=excluded.audio_channels,audio_sample_rate=excluded.audio_sample_rate,container_format=excluded.container_format,content_fingerprint=excluded.content_fingerprint,quick_fingerprint=excluded.quick_fingerprint,metadata_json=excluded.metadata_json,indexed_utc=excluded.indexed_utc;
+        INSERT INTO videos(id,full_path,file_name,directory_path,file_size_bytes,created_utc,modified_utc,duration_seconds,width,height,frame_rate,bit_rate,video_codec,audio_codec,audio_channels,audio_sample_rate,container_format,content_fingerprint,quick_fingerprint,metadata_json,legacy_data_json,thumbnail_path,storyboard_path,preview_clip_path,indexed_utc)
+        VALUES($id,$path,$name,$dir,$size,$created,$modified,$duration,$width,$height,$fps,$bitrate,$vcodec,$acodec,$channels,$sample,$format,$fingerprint,$quick,$json,$legacy,$thumb,$story,$clip,$indexed)
+        ON CONFLICT(full_path) DO UPDATE SET file_name=excluded.file_name,directory_path=excluded.directory_path,file_size_bytes=excluded.file_size_bytes,created_utc=excluded.created_utc,modified_utc=excluded.modified_utc,duration_seconds=excluded.duration_seconds,width=excluded.width,height=excluded.height,frame_rate=excluded.frame_rate,bit_rate=excluded.bit_rate,video_codec=excluded.video_codec,audio_codec=excluded.audio_codec,audio_channels=excluded.audio_channels,audio_sample_rate=excluded.audio_sample_rate,container_format=excluded.container_format,content_fingerprint=excluded.content_fingerprint,quick_fingerprint=excluded.quick_fingerprint,metadata_json=excluded.metadata_json,legacy_data_json=excluded.legacy_data_json,indexed_utc=excluded.indexed_utc;
         """;
         void P(string key, object? value) => cmd.Parameters.AddWithValue(key, value ?? DBNull.Value);
         P("$id",v.Id.ToString()); P("$path",v.FullPath); P("$name",v.FileName); P("$dir",v.DirectoryPath); P("$size",v.FileSizeBytes);
         P("$created",v.CreatedAt?.ToString("O")); P("$modified",v.ModifiedAt?.ToString("O")); P("$duration",v.DurationSeconds);
         P("$width",v.Width); P("$height",v.Height); P("$fps",v.FrameRate); P("$bitrate",v.BitRate); P("$vcodec",v.VideoCodec);
         P("$acodec",v.AudioCodec); P("$channels",v.AudioChannels); P("$sample",v.AudioSampleRate); P("$format",v.ContainerFormat);
-        P("$fingerprint",v.ContentFingerprint); P("$quick",quickFingerprint); P("$json",v.MetadataJson); P("$thumb",v.ThumbnailPath);
+        P("$fingerprint",v.ContentFingerprint); P("$quick",quickFingerprint); P("$json",v.MetadataJson); P("$legacy",v.LegacyDataJson); P("$thumb",v.ThumbnailPath);
         P("$story",v.StoryboardPath); P("$clip",v.PreviewClipPath); P("$indexed",DateTimeOffset.UtcNow.ToString("O"));
         await cmd.ExecuteNonQueryAsync(ct);
     }

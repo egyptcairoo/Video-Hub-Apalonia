@@ -21,6 +21,7 @@ public sealed record VideoRecord
     public string? ContainerFormat { get; set; }
     public string? ContentFingerprint { get; set; }
     public string? MetadataJson { get; set; }
+    public string? LegacyDataJson { get; set; }
     public string? ThumbnailPath { get; set; }
     public string? StoryboardPath { get; set; }
     public string? PreviewClipPath { get; set; }
