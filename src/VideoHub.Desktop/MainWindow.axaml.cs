@@ -123,9 +123,70 @@ public sealed partial class MainWindow : Window
             var rows = await Api.GetFromJsonAsync<List<VideoRow>>("api/videos");
             _videos.Clear();
             foreach (var row in rows ?? []) _videos.Add(row);
+            VideoGrid.ItemsSource=_videos;
+            await LoadColumnsAsync();
+            ViewHeaderText.Text="Your video library";
+            ViewSummaryText.Text=$"{_videos.Count} indexed videos";
             ScanStatusText.Text = $"{_videos.Count} videos in the indexed library.";
         }
         catch (Exception ex) { ScanStatusText.Text = "Library unavailable: " + ex.Message; }
+    }
+
+    private async void OnAllVideosClick(object? sender,Avalonia.Interactivity.RoutedEventArgs e) => await RefreshVideosAsync();
+
+    private async void OnFoldersClick(object? sender,Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        try
+        {
+            var folders=await Api.GetFromJsonAsync<List<FolderRow>>("api/folders") ?? [];
+            VideoGrid.ItemsSource=folders;
+            SetColumns(("Path","Registered folder",440),("Recursive","Include subfolders",150));
+            ViewHeaderText.Text="Registered folders"; ViewSummaryText.Text=$"{folders.Count} folder roots — only these are scanned";
+        }
+        catch(Exception ex) { ScanStatusText.Text="Could not load folders: "+ex.Message; }
+    }
+
+    private async void OnDuplicatesClick(object? sender,Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        try
+        {
+            var exact=await Api.GetFromJsonAsync<List<ExactDuplicateGroup>>("api/duplicates/exact") ?? [];
+            var repeated=await Api.GetFromJsonAsync<List<RepeatedEntryGroup>>("api/duplicates/library-entries") ?? [];
+            var candidates=await Api.GetFromJsonAsync<List<CandidateGroup>>("api/duplicates/candidates") ?? [];
+            var rows=new List<DuplicateRow>();
+            rows.AddRange(exact.Select(g=>new DuplicateRow { Kind="Byte-identical files",Count=g.Count,Details=string.Join(Environment.NewLine,g.Paths) }));
+            rows.AddRange(repeated.Select(g=>new DuplicateRow { Kind="Repeated library listing",Count=g.RepeatedListings,Details=g.FullPath+" | sources: "+string.Join(", ",g.Sources) }));
+            rows.AddRange(candidates.Select(g=>new DuplicateRow { Kind="Quick-signature candidate (verify)",Count=g.Count,Details=string.Join(Environment.NewLine,g.CandidatePaths) }));
+            VideoGrid.ItemsSource=rows;
+            SetColumns(("Kind","Duplicate type",220),("Count","Entries",90),("Details","Files / paths",600));
+            ViewHeaderText.Text="Duplicate review";
+            ViewSummaryText.Text=$"{exact.Count} exact groups, {repeated.Count} repeated-listing groups, {candidates.Count} quick-signature candidate groups. Nothing is deleted automatically.";
+        }
+        catch(Exception ex) { ScanStatusText.Text="Could not load duplicate report: "+ex.Message; }
+    }
+
+    private async void OnHealthClick(object? sender,Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        try
+        {
+            using var response=await Api.GetAsync("api/health"); response.EnsureSuccessStatusCode();
+            using var json=await response.Content.ReadAsStreamAsync();
+            using var doc=await System.Text.Json.JsonDocument.ParseAsync(json);
+            var library=doc.RootElement.GetProperty("library");
+            var rows=new List<HealthRow>();
+            foreach(var property in library.EnumerateObject()) rows.Add(new HealthRow { Metric=property.Name,Value=property.Value.ToString() });
+            VideoGrid.ItemsSource=rows;
+            SetColumns(("Metric","Library health metric",260),("Value","Value",220));
+            ViewHeaderText.Text="Library health"; ViewSummaryText.Text="Indexed library counts and database summary";
+        }
+        catch(Exception ex) { ScanStatusText.Text="Could not load library health: "+ex.Message; }
+    }
+
+    private void SetColumns(params (string Key,string Header,double Width)[] columns)
+    {
+        VideoGrid.Columns.Clear();
+        foreach(var column in columns)
+            VideoGrid.Columns.Add(new DataGridTextColumn { Header=column.Header,Binding=new Binding(column.Key),Width=new DataGridLength(column.Width) });
     }
 
     private async void OnColumnsClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
@@ -156,6 +217,13 @@ public sealed partial class MainWindow : Window
         if (VideoGrid.SelectedItem is VideoRow row)
             SelectedPathText.Text = row.FullPath;
     }
+
+    public sealed class FolderRow { public string Path { get; set; }=""; public bool IncludeSubfolders { get; set; } }
+    public sealed class DuplicateRow { public string Kind { get; set; }=""; public int Count { get; set; } public string Details { get; set; }=""; }
+    public sealed class HealthRow { public string Metric { get; set; }=""; public string Value { get; set; }=""; }
+    private sealed class ExactDuplicateGroup { public int Count { get; set; } public string[] Paths { get; set; }=[]; }
+    private sealed class RepeatedEntryGroup { public string FullPath { get; set; }=""; public int RepeatedListings { get; set; } public string[] Sources { get; set; }=[]; }
+    private sealed class CandidateGroup { public int Count { get; set; } public string[] CandidatePaths { get; set; }=[]; }
 
     private sealed class ImportResult
     {
