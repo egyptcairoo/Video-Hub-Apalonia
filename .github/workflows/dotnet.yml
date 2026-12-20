@@ -18,6 +18,8 @@ jobs:
         run: dotnet restore VideoHub.sln
       - name: Build
         run: dotnet build VideoHub.sln --configuration Release --no-restore
+      - name: Verify desktop backend bundle
+        run: test -f src/VideoHub.Desktop/bin/Release/net10.0/backend/VideoHub.Backend.dll
       - name: Backend startup smoke test
         shell: bash
         run: |
