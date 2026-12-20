@@ -140,7 +140,7 @@ public sealed partial class MainWindow : Window
         {
             var folders=await Api.GetFromJsonAsync<List<FolderRow>>("api/folders") ?? [];
             VideoGrid.ItemsSource=folders;
-            SetColumns(("Path","Registered folder",440),("Recursive","Include subfolders",150));
+            SetColumns(("Path","Registered folder",440),("IncludeSubfolders","Include subfolders",150));
             ViewHeaderText.Text="Registered folders"; ViewSummaryText.Text=$"{folders.Count} folder roots — only these are scanned";
         }
         catch(Exception ex) { ScanStatusText.Text="Could not load folders: "+ex.Message; }
